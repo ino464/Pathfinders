@@ -12,9 +12,11 @@ export default async function Home() {
   const sessions = await listSessions();
 
   return (
-    <main>
-      <h1>Pathfinders</h1>
-      <form action={createSessionAction}>
+    <main className="page">
+      <h1>Your sessions</h1>
+      <form
+        action={createSessionAction}
+        className="page__actions">
         <label htmlFor="idea">Opening idea</label>
         <input id="idea" name="idea" required maxLength={500} />
         <button type="submit">Start brainstorming</button>
@@ -26,7 +28,7 @@ export default async function Home() {
           expanding ideas.
         </p>
       ) : (
-        <ul>
+        <ul className="page__section">
           {sessions.map((session) => (
             <li key={session.id}>
               <Link href={`/sessions/${session.id}`}>
@@ -56,7 +58,9 @@ export default async function Home() {
           ))}
         </ul>
       )}
-      <CurrentUser />
+      <footer className="page__footer">
+        <CurrentUser />
+      </footer>
     </main>
   );
 }

@@ -128,6 +128,28 @@ a {
   margin-left: auto;
 }
 
+.page {
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: var(--space-6);
+}
+
+.page__actions {
+  margin-bottom: var(--space-4);
+}
+
+.page__section {
+  margin-top: var(--space-5);
+}
+
+.page__footer {
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
 .session-graph {
   height: 560px;
   margin-top: var(--space-5);

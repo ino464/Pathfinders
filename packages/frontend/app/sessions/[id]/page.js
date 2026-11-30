@@ -27,12 +27,14 @@ export default async function SessionPage({ params }) {
   ]);
 
   return (
-    <main>
+    <main className="page">
       <h1>{session.title ?? "Untitled session"}</h1>
       {/* a plain link, so the browser downloads the file */}
-      <a href={`/sessions/${session.id}/export`} download>
-        Export
-      </a>
+      <p className="page__actions">
+        <a href={`/sessions/${session.id}/export`} download>
+          Export
+        </a>
+      </p>
       {/* key resets the canvas for a new session */}
       <SessionGraph
         key={session.id}
@@ -43,7 +45,9 @@ export default async function SessionPage({ params }) {
         sessionId={session.id}
         preferences={preferences}
       />
-      <CurrentUser />
+      <footer className="page__footer">
+        <CurrentUser />
+      </footer>
     </main>
   );
 }
