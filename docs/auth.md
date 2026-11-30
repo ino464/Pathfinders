@@ -144,17 +144,30 @@ server (`packages/frontend/lib/guest-merge.js`):
 
 1. Before signing in, the browser refreshes the guest's session
    and calls `POST /api/auth/merge/start`. The server checks the
-   cookie belongs to a guest and copies the guest's access token
-   into an httpOnly cookie, `pf_merge_from`, which lasts an
-   hour, the same as the token.
+   cookie belongs to a guest and saves the guest's id, the time,
+   and a signature in an httpOnly cookie, `pf_merge_from`, which
+   lasts a day (`packages/frontend/lib/merge-cookie.js`).
 2. The person signs in or creates an account. The session cookie
    now holds the account.
 3. The merge is finished by `POST /api/auth/merge/finish`
    (email), or by the callback route (Google, and email links
-   when confirmation is on). The server asks Supabase to verify
-   the saved token. That only succeeds for a real, unexpired
-   guest, so a hand-edited cookie gets nowhere. It then moves
-   the guest's sessions to the account and deletes the guest.
+   when confirmation is on). The server checks the signature and
+   the age, then looks the guest up with
+   `auth.admin.getUserById`. It then moves the guest's sessions
+   to the account and deletes the guest.
+
+The signature is an HMAC-SHA256 of the id and time, keyed with
+`SUPABASE_SECRET_KEY`. A browser can send any cookie it likes,
+and the guest id is shown on the home page, so an unsigned id
+would let anyone claim another guest's sessions. A changed id or
+time fails the check. The cookie used to hold the guest's access
+token instead, which expired after an hour, so a slow Google
+sign-in or confirmation email lost the guest's work (#109).
+
+A confirmation link has to be opened in the same browser, since
+that is where the cookie lives. The sign-up message tells guests
+so. After an email sign-in or sign-up the browser refreshes the
+page, so the moved sessions show up straight away.
 
 The refresh happens in the browser on purpose. Supabase rotates
 refresh tokens, so if the server refreshed instead, the browser
@@ -171,19 +184,21 @@ If the merge fails, the page shows a notice
 (`packages/frontend/app/merge-notice.js`) with **Try again** and
 **Dismiss**. The server keeps `pf_merge_from` until the sessions
 have moved, so a retry can finish the job. It's only cleared
-early when Supabase rejects the token, for example once it has
-expired.
+early when the merge can never work: the signature is wrong, the
+cookie is more than a day old, or the guest no longer exists.
+Each of those shows its own message.
 
 ### The secret key
 
 The merge is the only code that uses the Supabase secret key,
-which skips row-level security. It's read from
-`SUPABASE_SECRET_KEY` in `packages/frontend/.env.local`, never
-from a `NEXT_PUBLIC_` variable, and only
-`packages/frontend/lib/supabase-admin.js` creates a client with
-it. That file imports `server-only`, so a browser file that
-imports it fails the build. Everything else, including the data
-access layer, still acts as the signed-in user.
+which skips row-level security. It also signs the merge cookie.
+It's read from `SUPABASE_SECRET_KEY` in
+`packages/frontend/.env.local`, never from a `NEXT_PUBLIC_`
+variable, and only `packages/frontend/lib/supabase-admin.js`
+creates a client with it. That file imports `server-only`, so a
+browser file that imports it fails the build. Everything else,
+including the data access layer, still acts as the signed-in
+user.
 
 ## Still open
 
