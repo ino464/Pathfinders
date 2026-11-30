@@ -3,21 +3,32 @@ import "server-only";
 import { cookies } from "next/headers";
 import { createClient } from "./supabase-server";
 import { createAdminClient } from "./supabase-admin";
+import {
+  MERGE_COOKIE_MAX_AGE_SECONDS,
+  readGuestId,
+  signGuestId
+} from "./merge-cookie";
 
 export const MERGE_COOKIE = "pf_merge_from";
-const MERGE_TOKEN_MAX_AGE_SECONDS = 60 * 60;
 
-function rememberMergeToken(cookieStore, token) {
-  cookieStore.set(MERGE_COOKIE, token, {
+const COOKIE_PROBLEMS = {
+  invalid:
+    "The saved guest details could not be verified, so no work was moved.",
+  expired:
+    "This upgrade started more than a day ago, so the guest work was not moved."
+};
+
+function rememberGuest(cookieStore, guestId) {
+  cookieStore.set(MERGE_COOKIE, signGuestId(guestId), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: MERGE_TOKEN_MAX_AGE_SECONDS
+    maxAge: MERGE_COOKIE_MAX_AGE_SECONDS
   });
 }
 
-function forgetMergeToken(cookieStore) {
+function forgetGuest(cookieStore) {
   cookieStore.delete(MERGE_COOKIE);
 }
 
@@ -39,12 +50,14 @@ async function requireAccount() {
   return account;
 }
 
-async function findGuest(admin, token) {
+async function findGuest(admin, guestId) {
   const {
     data: { user },
     error
-  } = await admin.auth.getUser(token);
-  return error ? null : user;
+  } = await admin.auth.admin.getUserById(guestId);
+  if (error?.status === 404) return null;
+  if (error) throw error;
+  return user;
 }
 
 function canMerge(guest, account) {
@@ -79,34 +92,33 @@ export async function startGuestMerge() {
     );
   }
 
-  const {
-    data: { session }
-  } = await supabase.auth.getSession();
-  if (session?.user?.id !== user.id) {
-    throw new Error("Could not read the guest session.");
-  }
-
   const cookieStore = await cookies();
-  rememberMergeToken(cookieStore, session.access_token);
+  rememberGuest(cookieStore, user.id);
 }
 
 export async function finishGuestMerge() {
   const cookieStore = await cookies();
-  const guestToken = cookieStore.get(MERGE_COOKIE)?.value;
-  if (!guestToken) return notMerged();
+  const saved = cookieStore.get(MERGE_COOKIE)?.value;
+  if (!saved) return notMerged();
 
   const account = await requireAccount();
 
+  const { guestId, error } = readGuestId(saved);
+  if (error) {
+    forgetGuest(cookieStore);
+    throw new Error(COOKIE_PROBLEMS[error]);
+  }
+
   const admin = createAdminClient();
-  const guest = await findGuest(admin, guestToken);
+  const guest = await findGuest(admin, guestId);
   if (!guest) {
-    forgetMergeToken(cookieStore);
+    forgetGuest(cookieStore);
     throw new Error(
-      "The guest session expired before its work could be moved."
+      "The guest no longer exists, so there was no work to move."
     );
   }
   if (!canMerge(guest, account)) {
-    forgetMergeToken(cookieStore);
+    forgetGuest(cookieStore);
     return notMerged();
   }
 
@@ -115,7 +127,7 @@ export async function finishGuestMerge() {
     guest.id,
     account.id
   );
-  forgetMergeToken(cookieStore);
+  forgetGuest(cookieStore);
   await removeGuest(admin, guest.id);
 
   return { merged: true, movedSessions };

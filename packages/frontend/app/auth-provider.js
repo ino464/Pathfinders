@@ -7,6 +7,7 @@ import {
   useEffect,
   useState
 } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "../lib/supabase";
 
 const AuthContext = createContext({
@@ -47,6 +48,7 @@ function mergeErrorFromUrl() {
 }
 
 export function AuthProvider({ children }) {
+  const router = useRouter();
   const [supabase] = useState(() => createClient());
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -89,10 +91,11 @@ export function AuthProvider({ children }) {
     try {
       await postJson("/api/auth/merge/finish");
       setMergeError(null);
+      router.refresh();
     } catch (err) {
       setMergeError(err.message);
     }
-  }, []);
+  }, [router]);
 
   const continueAsGuest = useCallback(async () => {
     const { error } = await supabase.auth.signInAnonymously();
