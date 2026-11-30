@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CurrentUser } from "../../current-user";
 import { SessionGraph } from "../../session-graph";
@@ -29,7 +28,6 @@ export default async function SessionPage({ params }) {
 
   return (
     <main>
-      <Link href="/">All sessions</Link>
       <h1>{session.title ?? "Untitled session"}</h1>
       {/* a plain link, so the browser downloads the file */}
       <a href={`/sessions/${session.id}/export`} download>

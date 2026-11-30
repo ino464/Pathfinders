@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "./auth-provider";
 import { GuestUpgrade } from "./guest-upgrade";
@@ -72,7 +71,6 @@ export function CurrentUser() {
       ) : (
         <AccountView user={user} />
       )}
-      <Link href="/account">Account</Link>
     </>
   );
 }
