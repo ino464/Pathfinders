@@ -6,11 +6,14 @@ export const metadata = {
   description: "A canvas for branching ideas."
 };
 
-export default function RootLayout({ children }) {
+export default function RootLayout({ children, header }) {
   return (
     <html lang="en">
       <body>
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          {header}
+          {children}
+        </AuthProvider>
       </body>
     </html>
   );
