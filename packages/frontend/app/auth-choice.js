@@ -79,7 +79,7 @@ export function AuthChoice({
           );
           if (needsConfirmation) {
             return isGuest
-              ? `Check ${email} for a link to confirm your account. Your guest work moves over when you open it.`
+              ? `Check ${email} for a link to confirm your account. Open it in this browser so your guest work moves over.`
               : `Check ${email} for a link to confirm your account.`;
           }
         }}
