@@ -57,8 +57,8 @@ functions:
 - Sessions: `createSession`, `getLatestSession`, `listSessions`,
   `getSession`, `renameSession` and `deleteSession`.
 - Graph: `getSessionGraph`, `getExpansionInputs`, `addNode`,
-  `addEdge`, `addChildren`, `updateNodeStatus` and
-  `deleteSubtree`.
+  `addEdge`, `addChildren`, `addManualChild`,
+  `updateNodeStatus`, `updateNodeContent` and `deleteSubtree`.
 - Preferences: `listPreferences`, `addPreference` and
   `removePreference`.
 - Chat limit: `countChatTurnsSince` and `addChatTurn` (#71).
