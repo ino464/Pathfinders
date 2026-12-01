@@ -1,14 +1,14 @@
 # Data model
 
 This file holds the class diagram for Pathfinders along with the
-reasoning behind it. The diagram is below, and the same thing is
-kept in docs/data-model.drawio for editing with an exported copy
-in docs/data-model.png. Cole is building the Supabase migration
-in #29 from what is written here, so if the schema and this file
-ever disagree, this file is the one that needs correcting.
+reasoning behind it. The migrations in `supabase/migrations`
+implement it, starting with #29. If the schema and this file
+disagree, correct this file.
 
-Additionally, you can find a picture of the graph @
-[here](uml-data-model.png)
+[images/uml-data-model.png](images/uml-data-model.png) is a
+picture of the first version of the model. It does not show
+`nodes.title` (#90) or the `chat_turns` table (#71). The Mermaid
+diagram below is current.
 
 ```mermaid
 classDiagram
@@ -44,6 +44,7 @@ classDiagram
         +id: UUID
         +sessionId: UUID
         +content: String
+        +title: String
         -status: NodeStatus
         +positionX: Number
         +positionY: Number
@@ -76,6 +77,13 @@ classDiagram
         -normalize() String
     }
 
+    class ChatTurn {
+        +id: UUID
+        +userId: UUID
+        +sessionId: UUID
+        +createdAt: Date
+    }
+
     class NodeStatus {
         <<enumeration>>
         PENDING
@@ -89,6 +97,8 @@ classDiagram
     Session "1" --> "1..N" Node : contains
     Session "1" --> "0..N" Edge : contains
     Session "1" --> "0..N" Preference : records
+    User "1" --> "0..N" ChatTurn : sends
+    Session "1" --> "0..N" ChatTurn : records
     Edge "0..N" --> "1" Node : originates at
     Edge "0..N" --> "1" Node : terminates at
     Node "0..N" --> "1" NodeStatus : has
@@ -96,14 +106,15 @@ classDiagram
 
 ## What we store
 
-There are five entities, although only four of them are ours to
+There are six entities, although only five of them are ours to
 define. User is one person, which Supabase creates and manages
 on our behalf as auth.users. Session is one brainstorm, meaning
 one canvas. Node is one box on that canvas, holding one idea.
 Edge is one line between two boxes, recording that the idea at
 one end came out of the idea at the other. Preference is a
 standing instruction that holds for the rest of a session, such
-as keeping every suggestion low budget.
+as keeping every suggestion low budget. ChatTurn records that a
+user sent one chat message in a session (#71).
 
 Session to Edge is marked 0..N rather than 1..N because a
 session that has just been created holds a root node and nothing
@@ -159,6 +170,18 @@ NodeStatus is stored in lowercase as `pending`, `accepted` or
 `rejected`, and a new node starts as `pending`. A check
 constraint and `updateNodeStatus` both refuse any other value
 (#70).
+
+Each node has a nullable title (#90). An expansion writes a
+short title and a description for each idea, and the canvas
+shows the title. The root, manual children, and nodes from chat
+and merge have no title, so they show their content. The model
+never receives the title.
+
+ChatTurn holds no message text. Chat does not write to the
+graph, so the only thing to store is when each turn happened.
+The server counts a user's turns in the last hour to apply the
+chat limit. That is why ChatTurn has a user_id as well as a
+session_id: the limit applies across all of a user's sessions.
 
 Preferences are scoped to a session rather than to a user,
 because that is what US-08 asks for. Widening the scope later is
