@@ -36,19 +36,26 @@ Notion to someone choosing a birthday gift.
 
 ## Core Features
 
-- Generate new ideas with an AI model
-- Display ideas as connected nodes on a visual canvas
-- Create multiple branches from any previous idea
-- Continue exploring any existing branch
-- Return to earlier ideas without losing progress
-- Prune branches that are no longer useful
-- Preserve the context and history of each branch
-- Save and reopen brainstorming sessions
-- Track ideas the user accepts, rejects, or ignores
-- Merge related branches into a shared direction
+- Start a session from one opening idea, then brainstorm new
+  ideas from any node with an AI model, with an optional
+  instruction
+- See the ideas as connected nodes on a canvas, each with a
+  short title and a full description
+- Select two nodes and brainstorm ideas that combine both
+  branches
+- Add your own idea under a node, edit the text of an idea, and
+  delete a branch that is no longer useful
+- Mark an idea as liked or disliked
+- Set preferences, such as "keep it low budget", that every
+  brainstorm in the session follows
+- Chat with the AI about the selected nodes without changing the
+  graph
+- Save, reopen, rename and delete sessions
+- Export a session as a JSON file
+- Use the app as a guest, or sign in with email or Google. Your
+  guest sessions move into your account when you sign in.
 
-> Branch merging is a stretch goal and may be postponed to
-> prioritize the core branching experience.
+Importing a session from a file is not built yet (#106).
 
 ## Example
 
@@ -188,16 +195,27 @@ used.
 
 ```text
 .
-├── app/                  # Next.js pages, layouts, and server routes
-├── components/           # Reusable React components
-├── lib/                  # Supabase, AI, and utility functions
-├── public/               # Images and other static assets
-├── .env.example          # Required environment variables
-├── package.json          # Dependencies and project scripts
-└── README.md             # Project documentation
+├── .github/workflows/        # CI: format, lint, test and build
+├── docs/                     # Design notes, SRD, data model, QA pass
+├── packages/
+│   └── frontend/             # The Next.js app (npm workspace "frontend")
+│       ├── app/              # Pages, components, route handlers, server actions
+│       ├── lib/              # Data access, Supabase clients, Groq, context assembly
+│       ├── test/             # Vitest unit and component tests
+│       ├── ui-test/          # Playwright UI and system tests
+│       ├── .env.example      # Environment variable names
+│       └── package.json      # App dependencies and scripts
+├── supabase/
+│   ├── config.toml           # Local Supabase stack settings
+│   └── migrations/           # Database schema, applied in order
+├── CONTRIBUTING.md           # Workspace layout and test conventions
+├── package.json              # Workspace root and shared scripts
+└── README.md
 ```
 
-> The directory structure may change as development continues.
+There is no separate backend service. Server code runs inside
+the Next.js app. See
+[docs/backend-architecture.md](docs/backend-architecture.md).
 
 ## Getting Started
 
@@ -206,7 +224,7 @@ used.
 Before running Pathfinders, install:
 
 - [Git](https://git-scm.com/)
-- [Node.js](https://nodejs.org/)
+- [Node.js](https://nodejs.org/) 22 or newer
 - npm
 
 You will also need access to the team's hosted Supabase project
@@ -218,13 +236,13 @@ project, so Docker is not needed.
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/ino464/csc-3100-software-engineering-project.git
+   git clone https://github.com/ino464/Pathfinders.git
    ```
 
 2. Enter the project directory:
 
    ```bash
-   cd csc-3100-software-engineering-project
+   cd Pathfinders
    ```
 
 3. Install the dependencies:
@@ -256,8 +274,9 @@ project, so Docker is not needed.
 7. Open [http://localhost:3000](http://localhost:3000) in your
    browser. Without a session you are sent to `/login`. Choose
    Continue with Google, sign in or create an account with
-   email, or continue as a guest, and you land on the session
-   graph at `/`.
+   email, or continue as a guest, and you land on the home page
+   at `/`. Enter an opening idea to start a session, or open a
+   saved one.
 
 Everything you create in development is stored in the hosted
 database, which you can browse in the dashboard's Table Editor.
@@ -303,12 +322,20 @@ Switch `.env.local` back to the hosted values when you are done.
 
 ## Environment Configuration
 
-The required environment variables are documented in
-`packages/frontend/.env.example`.
+The app reads these variables from
+`packages/frontend/.env.local`. `packages/frontend/.env.example`
+lists the same names with empty values.
 
-```env
-# Copy the variable names from .env.example and provide your local values.
-```
+| Variable                               | Used by         | Purpose                                                 |
+| -------------------------------------- | --------------- | ------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`             | Browser, server | Supabase project URL                                    |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Browser, server | Supabase publishable key                                |
+| `SUPABASE_SECRET_KEY`                  | Server only     | Moves a guest's sessions into an account; test teardown |
+| `GROQ_API_KEY`                         | Server only     | Brainstorm and chat requests to the model               |
+
+Without `GROQ_API_KEY`, Brainstorm and chat fail. Without
+`SUPABASE_SECRET_KEY`, a guest's work does not move into an
+account at sign-in, and the Playwright tests cannot run.
 
 Do not commit `packages/frontend/.env.local` or any real API
 keys to the repository.
@@ -442,24 +469,16 @@ push to `main`. The CI workflow verifies:
 
 ## Project Status
 
-Pathfinders is currently in **Sprint 1**.
+Pathfinders is in **Sprint 5**, the last sprint. The app is
+deployed at
+[pathfinders-six.vercel.app](https://pathfinders-six.vercel.app).
 
-### Sprint 1 Objectives
+Every feature in [Core Features](#core-features) is built and
+deployed. [docs/qa-pass.md](docs/qa-pass.md) records a check of
+each functional requirement in the SRD against the hosted app.
 
-- [ ] Create the Supabase project and invite team members
-- [ ] Provision an LLM API key
-- [ ] Create the Vercel project and invite team members
-- [ ] Create `.env.example`
-- [x] Create the initial project README
-- [ ] Complete the Software Requirements Document
-- [ ] Scaffold the frontend with Next.js
-- [ ] Scaffold the backend around Supabase
-- [ ] Configure CI with ESLint and Prettier
-
-Update these checkboxes as tasks are completed:
-
-- `[ ]` means incomplete
-- `[x]` means complete
+The sprint backlog and open defects are in the
+[issue tracker](https://github.com/ino464/Pathfinders/issues).
 
 ## Risks and Mitigations
 
@@ -467,7 +486,7 @@ Update these checkboxes as tasks are completed:
 | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Model usage could become expensive or be abused on a public deployment | Set an account spending limit and rate-limit each session                                                   |
 | Branch quality depends on the context sent to the model                | Implement context assembly as an independently testable pure function                                       |
-| The visual canvas may be difficult to implement                        | Use React Flow and postpone branch merging if necessary                                                     |
+| The visual canvas may be difficult to implement                        | Use React Flow, and compute the layout with dagre instead of storing positions                              |
 | Other branching chat applications already exist                        | Focus on the graph, branch history, and revisiting decisions rather than recreating a normal chat interface |
 
 ## Team
