@@ -39,7 +39,7 @@ vi.mock("../app/sessions/[id]/node-actions", () => ({
 }));
 
 const { SessionGraph } = await import("../app/session-graph");
-const { setNodeStatusAction } =
+const { editNodeAction, setNodeStatusAction } =
   await import("../app/sessions/[id]/node-actions");
 
 // React Flow measures the canvas with ResizeObserver, which jsdom
@@ -222,6 +222,60 @@ describe("SessionGraph selection", () => {
       ).toBeTruthy()
     );
     expect(canvasNode("Tacos").style.transform).toBe(before);
+  });
+
+  test("an edited idea with a title shows the new text on its card", async () => {
+    render(
+      <SessionGraph
+        graph={{
+          nodes: [
+            node("root", "Dinner"),
+            {
+              ...node("left", "A long description of tacos"),
+              data: {
+                content: "A long description of tacos",
+                title: "Taco night",
+                status: "pending"
+              }
+            }
+          ],
+          edges: [edge("root", "left")]
+        }}
+        sessionId="session-1"
+      />
+    );
+    // the server clears the title on an edit (#121)
+    editNodeAction.mockResolvedValueOnce({
+      id: "left",
+      position: { x: 0, y: 0 },
+      data: {
+        content: "Fish tacos",
+        title: null,
+        status: "pending"
+      }
+    });
+    clickIdea("Taco night");
+    const before = canvasNode("Taco night").style.transform;
+
+    fireEvent.change(screen.getByLabelText("Edit idea"), {
+      target: { value: "Fish tacos" }
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save text" })
+    );
+
+    await waitFor(() =>
+      expect(canvasNode("Fish tacos")).toBeTruthy()
+    );
+    expect(screen.queryByText("Taco night")).toBeNull();
+    expect(canvasNode("Fish tacos").style.transform).toBe(
+      before
+    );
+    expect(editNodeAction).toHaveBeenCalledWith(
+      "session-1",
+      "left",
+      "Fish tacos"
+    );
   });
 
   test("brainstorming from two ideas sends both and shows the new idea", async () => {

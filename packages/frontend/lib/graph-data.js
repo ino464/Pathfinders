@@ -452,13 +452,15 @@ export async function updateNodeStatus(nodeId, status) {
 }
 
 // Changes a node's visible text and returns the updated canvas node.
+// An edit clears the title. The card shows the title, so a kept
+// title would hide the new text (#121).
 export async function updateNodeContent(nodeId, content) {
   const supabase = await createClient();
 
   const node = unwrap(
     await supabase
       .from("nodes")
-      .update({ content })
+      .update({ content, title: null })
       .eq("id", nodeId)
       .select(FLOW_NODE_COLUMNS)
       .single()

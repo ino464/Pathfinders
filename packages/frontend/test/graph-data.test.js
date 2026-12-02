@@ -974,7 +974,9 @@ describe("updateNodeStatus", () => {
 });
 
 describe("updateNodeContent", () => {
-  test("updates the content, leaves the title alone and returns the node", async () => {
+  // the card shows the title, so an edit clears it and the card
+  // shows the new text (#121)
+  test("updates the content, clears the title and returns the node", async () => {
     fake.client = fakeClient({
       results: {
         nodes: [
@@ -982,7 +984,7 @@ describe("updateNodeContent", () => {
             data: {
               id: "n1",
               content: "Edited idea",
-              title: "Kept title",
+              title: null,
               status: "pending",
               position_x: null,
               position_y: null
@@ -996,9 +998,9 @@ describe("updateNodeContent", () => {
     const node = await updateNodeContent("n1", "Edited idea");
 
     expect(node.data.content).toBe("Edited idea");
-    expect(node.data.title).toBe("Kept title");
+    expect(node.data.title).toBeNull();
     expect(fake.client.calls[0].ops.slice(0, 2)).toEqual([
-      ["update", { content: "Edited idea" }],
+      ["update", { content: "Edited idea", title: null }],
       ["eq", "id", "n1"]
     ]);
   });

@@ -173,9 +173,9 @@ constraint and `updateNodeStatus` both refuse any other value
 
 Each node has a nullable title (#90). An expansion writes a
 short title and a description for each idea, and the canvas
-shows the title. The root, manual children, and nodes from chat
-and merge have no title, so they show their content. The model
-never receives the title.
+shows the title. The root, manual children, edited nodes, and
+nodes from chat and merge have no title, so they show their
+content. The model never receives the title.
 
 ChatTurn holds no message text. Chat does not write to the
 graph, so the only thing to store is when each turn happened.

@@ -158,9 +158,10 @@ node and the layout agree on what is shown.
 
 `title` is `null` for the root, for manual children, for rows
 that exist from before the migration, and for nodes from chat
-(#71) and merge (#73). Editing a node's text does not change its
-title (Tyler, 2026-11-04), so after an edit the title can stop
-matching the description.
+(#71) and merge (#73). Editing a node's text sets its title to
+`null` (#121, Tyler, 2026-12-01), so the card shows the new
+text. This replaces the 2026-11-04 rule that an edit keeps the
+title, which left the card unchanged after an edit.
 
 The title is for the canvas only. Context assembly and the
 instruction read `content`, never `title`, and tests in
