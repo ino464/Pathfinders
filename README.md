@@ -41,8 +41,8 @@ Notion to someone choosing a birthday gift.
   instruction
 - See the ideas as connected nodes on a canvas, each with a
   short title and a full description
-- Select two nodes and brainstorm ideas that combine both
-  branches
+- Select up to four nodes and brainstorm ideas that combine all
+  of them
 - Add your own idea under a node, edit the text of an idea, and
   delete a branch that is no longer useful
 - Mark an idea as liked or disliked
