@@ -198,9 +198,10 @@ export function SessionGraph({ graph, sessionId }) {
     setFitRequest((count) => count + 1);
   }
 
-  // Creates new ideas from the one or two selected nodes. With
-  // two, every new idea has both as parents (#73). The composer
-  // (#72) passes the typed text as the instruction.
+  // Creates new ideas from the one to four selected nodes. With
+  // more than one, every new idea has all of them as parents
+  // (#73, #114). The composer (#72) passes the typed text as the
+  // instruction.
   async function brainstorm(instruction = "") {
     if (selectedNodes.length === 0 || isBusy) return;
 
@@ -417,7 +418,7 @@ export function SessionGraph({ graph, sessionId }) {
           {selectedNodes.length > 0 ? (
             <>
               <p>
-                {selectedNodes.length === 2
+                {selectedNodes.length > 1
                   ? "Selected ideas:"
                   : "Selected idea:"}
               </p>

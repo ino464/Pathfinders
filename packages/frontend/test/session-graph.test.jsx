@@ -218,16 +218,40 @@ describe("SessionGraph selection", () => {
     }
   });
 
-  test("a third Shift-click replaces the selection", () => {
-    renderGraph();
+  // up to four ideas can be combined (#114)
+  test("four selected ideas can brainstorm, and a fifth Shift-click replaces them", () => {
+    render(
+      <SessionGraph
+        graph={{
+          nodes: [...GRAPH.nodes, node("extra", "Ramen")],
+          edges: [...GRAPH.edges, edge("root", "extra")]
+        }}
+        sessionId="session-1"
+      />
+    );
 
     clickIdea("Tacos");
     clickIdea("Sushi", { shiftKey: true });
     clickIdea("Pizza", { shiftKey: true });
+    clickIdea("Ramen", { shiftKey: true });
+    selectBrainstormMode();
+
+    expect(selectionLines()).toEqual([
+      "Selected ideas:",
+      "Tacos",
+      "Sushi",
+      "Pizza",
+      "Ramen"
+    ]);
+    expect(
+      screen.getByRole("button", { name: "Send" }).disabled
+    ).toBe(false);
+
+    fireEvent.click(canvasNode("Dinner"), { shiftKey: true });
 
     expect(selectionLines()).toEqual([
       "Selected idea:",
-      "Pizza"
+      "Dinner"
     ]);
   });
 

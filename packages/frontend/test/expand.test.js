@@ -32,9 +32,9 @@ const {
   RATE_LIMIT_EXPANSIONS,
   RATE_LIMIT_WINDOW_MS,
   TIMEOUT_MS,
-  TWO_NODE_INSTRUCTION,
   buildInstruction,
-  expandNode
+  expandNode,
+  multiNodeInstruction
 } = await import("../lib/expand");
 
 const NOW = Date.parse("2026-10-18T12:00:00Z");
@@ -461,16 +461,48 @@ describe("expandNode from two nodes (#73)", () => {
     );
   });
 
-  test("ends on the two-node instruction for two nodes, the base one for one", async () => {
+  test("ends on the multi-node instruction for two nodes, the base one for one", async () => {
     await expandNode("s1", ["A", "B"]);
     await expandNode("s1", ["A"]);
 
     const [two, one] = fake.completion.mock.calls.map(
       ([messages]) => messages.at(-1).content
     );
-    expect(two.startsWith(TWO_NODE_INSTRUCTION)).toBe(true);
+    expect(
+      two.startsWith(multiNodeInstruction(["Idea A", "Idea B"]))
+    ).toBe(true);
     expect(one.startsWith(BASE_INSTRUCTION)).toBe(true);
   });
+
+  // up to four nodes can be combined (#114)
+  test.each([
+    [
+      ["S", "A", "B"],
+      ["Idea A", "Idea B", "Shared child"]
+    ],
+    [
+      ["BC", "AC", "B", "A"],
+      ["Idea A", "Idea B", "Child of A", "Child of B"]
+    ]
+  ])(
+    "from %j, writes children of every node and names each one",
+    async (ids, named) => {
+      await expandNode("s1", ids);
+
+      expect(fake.addChildren).toHaveBeenCalledWith(
+        "s1",
+        ids,
+        descriptions(),
+        titles()
+      );
+      const [messages] = fake.completion.mock.calls[0];
+      expect(
+        messages
+          .at(-1)
+          .content.startsWith(multiNodeInstruction(named))
+      ).toBe(true);
+    }
+  );
 
   test("a list of one id behaves as a single id", async () => {
     await expandNode("s1", "A");
@@ -823,35 +855,64 @@ describe("buildInstruction (#52)", () => {
   });
 });
 
-// Issue #73: with two selected nodes, Part 1 is replaced by a
-// text that does not say "build on the last message". Parts 2 to
+// Issue #73 and #114: with two to four selected nodes, Part 1 is
+// replaced by a text that names every selected idea. Parts 2 to
 // 4 are unchanged.
-describe("buildInstruction for two nodes (#73)", () => {
-  test("is only the two-node text with no children and no direction", () => {
-    expect(buildInstruction([], "", [], 2)).toBe(
-      TWO_NODE_INSTRUCTION
+describe("buildInstruction for several nodes (#73, #114)", () => {
+  const A = node("A", "Idea A", "2026-10-18T10:00:01Z");
+  const B = node(
+    "B",
+    "Idea  B\nwith a newline",
+    "2026-10-18T10:00:02Z"
+  );
+  const C = node("C", "Idea C", "2026-10-18T10:00:03Z");
+  const D = node("D", "Idea D", "2026-10-18T10:00:04Z");
+
+  test("is only the multi-node text with no children and no direction", () => {
+    expect(buildInstruction([], "", [], [A, B])).toBe(
+      multiNodeInstruction(["Idea A", "Idea B with a newline"])
     );
   });
 
-  test("a count of one gives the base text", () => {
-    expect(buildInstruction([], "", [], 1)).toBe(
+  test("one selected node gives the base text", () => {
+    expect(buildInstruction([], "", [], [A])).toBe(
+      BASE_INSTRUCTION
+    );
+    expect(buildInstruction([], "", [], [])).toBe(
       BASE_INSTRUCTION
     );
   });
 
-  test("differs from the base text", () => {
-    expect(TWO_NODE_INSTRUCTION).not.toBe(BASE_INSTRUCTION);
+  test("names four ideas oldest first, whatever the click order", () => {
+    const text = buildInstruction([], "", [], [D, B, C, A]);
+
+    expect(text).toBe(
+      multiNodeInstruction([
+        "Idea A",
+        "Idea B with a newline",
+        "Idea C",
+        "Idea D"
+      ])
+    );
+    expect(text).toContain("combine all 4 of these ideas");
   });
 
-  test("keeps parts 2 and 3 after the two-node text", () => {
+  test("differs from the base text", () => {
+    expect(multiNodeInstruction(["Idea A", "Idea B"])).not.toBe(
+      BASE_INSTRUCTION
+    );
+  });
+
+  test("keeps parts 2 and 3 after the multi-node text", () => {
     const children = [
       node("C1", "Child one", "2026-10-18T10:00:01Z")
     ];
 
     expect(
-      buildInstruction(children, "cheaper options", [], 2)
+      buildInstruction(children, "cheaper options", [], [A, C])
     ).toBe(
-      `${TWO_NODE_INSTRUCTION}\n\n${part2("Child one")}\n\n` +
+      `${multiNodeInstruction(["Idea A", "Idea C"])}\n\n` +
+        `${part2("Child one")}\n\n` +
         part3("cheaper options")
     );
   });
@@ -865,13 +926,23 @@ describe("buildInstruction for two nodes (#73)", () => {
       "utf8"
     );
     const match = doc.match(
-      /^### Two selected nodes[\s\S]*?```text\r?\n([\s\S]*?)\r?\n```/m
+      /^### Several selected nodes[\s\S]*?```text\r?\n([\s\S]*?)\r?\n```/m
     );
-
     expect(match).not.toBeNull();
-    expect(TWO_NODE_INSTRUCTION).toBe(
-      match[1].replace(/\r\n/g, "\n")
-    );
+
+    const ideas = ["Idea A", "Idea B", "Idea C"];
+    const expected = match[1]
+      .replace(/\r\n/g, "\n")
+      .replace("{count}", String(ideas.length))
+      .split("\n")
+      .flatMap((line) =>
+        line.includes("{idea}")
+          ? ideas.map((idea) => line.replace("{idea}", idea))
+          : [line]
+      )
+      .join("\n");
+
+    expect(multiNodeInstruction(ideas)).toBe(expected);
   });
 });
 

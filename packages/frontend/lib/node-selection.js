@@ -1,4 +1,8 @@
-export const MAX_SELECTED = 2;
+// The most nodes a user can select and combine (#114). The canvas,
+// /api/expand and /api/chat all use this cap, so they cannot
+// drift apart. Four is enough for a real "combine these" step and
+// keeps the context short.
+export const MAX_SELECTED = 4;
 
 // Returns the selected ids after a click on a node (#94). A plain
 // click selects only that node. An additive click (Shift, Cmd or

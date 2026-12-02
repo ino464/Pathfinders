@@ -99,11 +99,11 @@ Starting prompt: {root}
    newlines included, becomes one space.
 6. The route answers 400, and the model is not called, when the
    body is not JSON, `sessionId` is not a UUID, `nodeIds` is not
-   a list of one or two distinct UUIDs, `history` is not a list,
-   a kept turn has a role other than `user` or `assistant`,
-   non-string content or more than 4000 characters, or the
-   message is missing, blank, not a string or longer than 2000
-   characters after trimming.
+   a list of 1 to 4 distinct UUIDs (the canvas cap, #114),
+   `history` is not a list, a kept turn has a role other than
+   `user` or `assistant`, non-string content or more than 4000
+   characters, or the message is missing, blank, not a string or
+   longer than 2000 characters after trimming.
 7. A missing `history` is the same as `[]`. Only `role` and
    `content` of each turn are passed on.
 8. A turn never writes to `nodes` or `edges`. It inserts one

@@ -114,6 +114,20 @@ describe("POST /api/chat", () => {
     expect(fake.chat.mock.calls[0][1]).toEqual([NODE, OTHER]);
   });
 
+  // chat uses the canvas selection, so it takes up to four (#114)
+  test("accepts four node ids", async () => {
+    const four = [
+      NODE,
+      OTHER,
+      "44444444-4444-4444-8444-444444444444",
+      "55555555-5555-4555-8555-555555555555"
+    ];
+    const response = await post(valid({ nodeIds: four }));
+
+    expect(response.status).toBe(200);
+    expect(fake.chat.mock.calls[0][1]).toEqual(four);
+  });
+
   test("treats a missing history as no earlier turns", async () => {
     const body = valid();
     delete body.history;
@@ -189,13 +203,22 @@ describe("POST /api/chat", () => {
   test.each([
     ["missing", undefined],
     ["empty", []],
-    ["three ids", [NODE, OTHER, SESSION]],
+    [
+      "five ids",
+      [
+        NODE,
+        OTHER,
+        SESSION,
+        "44444444-4444-4444-8444-444444444444",
+        "55555555-5555-4555-8555-555555555555"
+      ]
+    ],
     ["not a UUID", ["abc"]],
     ["a single string", NODE]
   ])("refuses nodeIds that are %s", async (_, nodeIds) => {
     await expect400(
       valid({ nodeIds }),
-      "nodeIds must be a list of one or two UUIDs."
+      "nodeIds must be a list of 1 to 4 UUIDs."
     );
   });
 

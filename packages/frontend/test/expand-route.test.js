@@ -252,11 +252,13 @@ describe("POST /api/expand direction (#52)", () => {
   });
 });
 
-// Issue #73: the body may carry `nodeIds`, one or two UUIDs.
+// Issue #73: the body may carry `nodeIds`, one to four UUIDs (#114).
 // `nodeId` is still accepted until the client moves over.
 describe("POST /api/expand nodeIds (#73)", () => {
   const NODE_2 = "33333333-3333-4333-8333-333333333333";
   const NODE_3 = "44444444-4444-4444-8444-444444444444";
+  const NODE_4 = "55555555-5555-4555-8555-555555555555";
+  const NODE_5 = "66666666-6666-4666-8666-666666666666";
 
   beforeEach(() => {
     fake.user = { id: "user-1" };
@@ -279,6 +281,40 @@ describe("POST /api/expand nodeIds (#73)", () => {
       [NODE, NODE_2],
       ""
     );
+  });
+
+  // the cap is MAX_SELECTED, shared with the canvas (#114)
+  test.each([
+    ["three", [NODE, NODE_2, NODE_3]],
+    ["four", [NODE, NODE_2, NODE_3, NODE_4]]
+  ])(
+    "passes %s node ids to the expansion",
+    async (_, nodeIds) => {
+      const response = await post({
+        sessionId: SESSION,
+        nodeIds
+      });
+
+      expect(response.status).toBe(201);
+      expect(fake.expand).toHaveBeenCalledWith(
+        SESSION,
+        nodeIds,
+        ""
+      );
+    }
+  );
+
+  test("refuses five node ids with the cap in the message", async () => {
+    const response = await post({
+      sessionId: SESSION,
+      nodeIds: [NODE, NODE_2, NODE_3, NODE_4, NODE_5]
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: "nodeIds must be a list of 1 to 4 UUIDs."
+    });
+    expect(fake.expand).not.toHaveBeenCalled();
   });
 
   test("accepts one id in nodeIds", async () => {
@@ -327,7 +363,6 @@ describe("POST /api/expand nodeIds (#73)", () => {
   test.each([
     ["neither nodeId nor nodeIds", {}],
     ["an empty nodeIds", { nodeIds: [] }],
-    ["three ids", { nodeIds: [NODE, NODE_2, NODE_3] }],
     ["nodeIds that is not an array", { nodeIds: NODE }],
     ["an id that is not a UUID", { nodeIds: [NODE, "n2"] }],
     ["an id that is not a string", { nodeIds: [NODE, 7] }],

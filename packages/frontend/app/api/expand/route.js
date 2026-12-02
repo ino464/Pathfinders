@@ -1,16 +1,17 @@
 import { NextResponse } from "next/server";
 import { ExpandError, expandNode } from "../../../lib/expand";
+import { MAX_SELECTED } from "../../../lib/node-selection";
 import { createClient } from "../../../lib/supabase-server";
 
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const MAX_DIRECTION_LENGTH = 500;
-const MAX_NODES = 2;
+const NODE_IDS_ERROR = `nodeIds must be a list of 1 to ${MAX_SELECTED} UUIDs.`;
 
-// Reads the selected nodes from the body: `nodeIds` (one or two
-// UUIDs, no repeats), or the older single `nodeId` until the
-// client moves over (#73). Returns { ids } or { error }.
+// Reads the selected nodes from the body: `nodeIds` (1 to
+// MAX_SELECTED UUIDs, no repeats), or the older single `nodeId`
+// until the client moves over (#73). Returns { ids } or { error }.
 function readNodeIds({ nodeId, nodeIds }) {
   if (nodeId !== undefined && nodeIds !== undefined) {
     return { error: "Send nodeIds or nodeId, not both." };
@@ -20,20 +21,20 @@ function readNodeIds({ nodeId, nodeIds }) {
     return UUID.test(nodeId)
       ? { ids: [nodeId] }
       : {
-          error: "nodeIds must be a list of one or two UUIDs."
+          error: NODE_IDS_ERROR
         };
   }
 
   if (
     !Array.isArray(nodeIds) ||
     nodeIds.length < 1 ||
-    nodeIds.length > MAX_NODES ||
+    nodeIds.length > MAX_SELECTED ||
     !nodeIds.every(
       (id) => typeof id === "string" && UUID.test(id)
     )
   ) {
     return {
-      error: `nodeIds must be a list of one or two UUIDs.`
+      error: NODE_IDS_ERROR
     };
   }
 

@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { ChatError, chatAboutNodes } from "../../../lib/chat";
+import { MAX_SELECTED } from "../../../lib/node-selection";
 import { createClient } from "../../../lib/supabase-server";
 
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const MAX_NODES = 2;
+const NODE_IDS_ERROR = `nodeIds must be a list of 1 to ${MAX_SELECTED} UUIDs.`;
 const MAX_MESSAGE_LENGTH = 2000;
 const MAX_HISTORY_TURNS = 10;
 const MAX_TURN_LENGTH = 4000;
@@ -19,13 +20,13 @@ function readNodeIds(nodeIds) {
   if (
     !Array.isArray(nodeIds) ||
     nodeIds.length < 1 ||
-    nodeIds.length > MAX_NODES ||
+    nodeIds.length > MAX_SELECTED ||
     !nodeIds.every(
       (id) => typeof id === "string" && UUID.test(id)
     )
   ) {
     return {
-      error: "nodeIds must be a list of one or two UUIDs."
+      error: NODE_IDS_ERROR
     };
   }
 
