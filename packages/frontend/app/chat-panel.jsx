@@ -21,7 +21,7 @@ export function ChatPanel({
           {turns.map((turn, index) => (
             <li key={`${turn.role}-${index}`}>
               <strong>{turnLabel(turn.role)}</strong>
-              <p>{turn.content}</p>
+              <p className="chat-panel__text">{turn.content}</p>
             </li>
           ))}
         </ol>

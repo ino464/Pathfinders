@@ -18,21 +18,22 @@ limit in decision 9.
 
 ## Decisions
 
-| #   | Decision           | Choice                                                                                                                                         | Status   |
-| --- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| 1   | Free text          | `requestCompletion` takes `responseFormat`, `"json"` (the default) or `"text"`. Chat uses `"text"`. `/api/expand` is unchanged.                | Accepted |
-| 2   | Message order      | System message, outline, history, new message. The server rebuilds the outline from the database on every turn.                                | Accepted |
-| 3   | Outline, not turns | Graph nodes go in one `user` message as a flat list, root first. They are never sent as `user`/`assistant` turns.                              | Accepted |
-| 4   | Selected marker    | Each selected node ends with `(selected)`, so the model knows which ideas the user is asking about.                                            | Accepted |
-| 5   | Instruction place  | The chat instruction opens the system message. The session's preferences follow it in the same message.                                        | Accepted |
-| 6   | Storage            | `chat_turns` stores `user_id`, `session_id` and `created_at` per turn, and an `id`. No message text is stored.                                 | Accepted |
-| 7   | Turn RLS           | A user reads and inserts only their own turns, and inserts only into their own sessions. There is no update or delete policy.                  | Accepted |
-| 8   | History            | The client sends the transcript. The route keeps the last 10 turns and checks only those. Older turns are dropped without an error.            | Proposed |
-| 9   | Limit              | 30 turns per user in a rolling hour, across all their sessions. Chosen by Cole on 2026-11-13.                                                  | Accepted |
-| 10  | What counts        | A turn is recorded after validation and the node check, before the model is called. A failed model call still counts. A refused turn does not. | Proposed |
-| 11  | Length limits      | The message is at most 2000 characters after trimming. Each history turn is at most 4000 characters.                                           | Proposed |
-| 12  | Reply              | The reply is trimmed. An empty reply is a 502. There is no length cap on the reply.                                                            | Proposed |
-| 13  | Single source      | The text below is the source of truth. A test reads it from this file and checks that the code builds the same text.                           | Proposed |
+| #   | Decision           | Choice                                                                                                                                                                                | Status   |
+| --- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 1   | Free text          | `requestCompletion` takes `responseFormat`, `"json"` (the default) or `"text"`. Chat uses `"text"`. `/api/expand` is unchanged.                                                       | Accepted |
+| 2   | Message order      | System message, outline, history, new message. The server rebuilds the outline from the database on every turn.                                                                       | Accepted |
+| 3   | Outline, not turns | Graph nodes go in one `user` message as a flat list, root first. They are never sent as `user`/`assistant` turns.                                                                     | Accepted |
+| 4   | Selected marker    | Each selected node ends with `(selected)`, so the model knows which ideas the user is asking about.                                                                                   | Accepted |
+| 5   | Instruction place  | The chat instruction opens the system message. The session's preferences follow it in the same message.                                                                               | Accepted |
+| 6   | Storage            | `chat_turns` stores `user_id`, `session_id` and `created_at` per turn, and an `id`. No message text is stored.                                                                        | Accepted |
+| 7   | Turn RLS           | A user reads and inserts only their own turns, and inserts only into their own sessions. There is no update or delete policy.                                                         | Accepted |
+| 8   | History            | The client sends the transcript. The route keeps the last 10 turns and checks only those. Older turns are dropped without an error.                                                   | Proposed |
+| 9   | Limit              | 30 turns per user in a rolling hour, across all their sessions. Chosen by Cole on 2026-11-13.                                                                                         | Accepted |
+| 10  | What counts        | A turn is recorded after validation and the node check, before the model is called. A failed model call still counts. A refused turn does not.                                        | Proposed |
+| 11  | Length limits      | The message is at most 2000 characters after trimming. Each history turn is at most 4000 characters.                                                                                  | Proposed |
+| 12  | Reply              | The reply is trimmed. An empty reply is a 502. There is no length cap on the reply.                                                                                                   | Proposed |
+| 13  | Single source      | The text below is the source of truth. A test reads it from this file and checks that the code builds the same text.                                                                  | Proposed |
+| 14  | Plain text         | The instruction asks for no Markdown. The model still uses some, so `plainReply` removes headings, bold and italic markers, and turns list markers into `•` (#122). Line breaks stay. | Proposed |
 
 ## Interface
 
@@ -62,7 +63,7 @@ each `### Part` heading. In those blocks `{preference}`,
 ### Part 1: the system message, always present
 
 ```text
-You are talking with a user about their brainstorm. The next message lists the ideas that lead to the ones the user selected, and marks the selected ideas. Answer the user's messages about those ideas in plain, conversational text. Keep each reply to a few sentences unless the user asks for more. Do not use JSON, Markdown headings or tables. Nothing you write is added to the brainstorm.
+You are talking with a user about their brainstorm. The next message lists the ideas that lead to the ones the user selected, and marks the selected ideas. Answer the user's messages about those ideas in plain, conversational text. Keep each reply to a few sentences unless the user asks for more. Do not use JSON or Markdown, such as headings, tables, bold text or bullet symbols. Nothing you write is added to the brainstorm.
 ```
 
 ### Part 2: added to the system message when the session has preferences
@@ -110,6 +111,10 @@ Starting prompt: {root}
 9. When the user already has 30 turns in the last hour, the
    route answers 429. No row is written and the model is not
    called.
+10. The reply has no Markdown markers. A heading line loses its
+    `#` marks, `**`, `__` and `*` around text are removed, and a
+    line that starts with `*`, `-` or `+` and a space starts
+    with `• ` instead. A `*` with a space after it stays.
 
 ## Status codes
 
