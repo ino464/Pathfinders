@@ -10,8 +10,8 @@ const MAX_DIRECTION_LENGTH = 500;
 const NODE_IDS_ERROR = `nodeIds must be a list of 1 to ${MAX_SELECTED} UUIDs.`;
 
 // Reads the selected nodes from the body: `nodeIds` (1 to
-// MAX_SELECTED UUIDs, no repeats), or the older single `nodeId` until the
-// client moves over (#73). Returns { ids } or { error }.
+// MAX_SELECTED UUIDs, no repeats), or the older single `nodeId`
+// until the client moves over (#73). Returns { ids } or { error }.
 function readNodeIds({ nodeId, nodeIds }) {
   if (nodeId !== undefined && nodeIds !== undefined) {
     return { error: "Send nodeIds or nodeId, not both." };

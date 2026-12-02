@@ -200,8 +200,8 @@ export function SessionGraph({ graph, sessionId }) {
 
   // Creates new ideas from the one to four selected nodes. With
   // more than one, every new idea has all of them as parents
-  // (#73, #114). The composer
-  // (#72) passes the typed text as the instruction.
+  // (#73, #114). The composer (#72) passes the typed text as the
+  // instruction.
   async function brainstorm(instruction = "") {
     if (selectedNodes.length === 0 || isBusy) return;
 
