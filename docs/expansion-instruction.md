@@ -275,6 +275,33 @@ is sent to the model.
 Each entry records the date, what changed, the sample graphs it
 was tried on, and why.
 
+### 2026-12-02: up to four selected nodes (#114)
+
+- **Change:** the two-node text became the text for several
+  selected nodes. It names each selected idea and gives the
+  count. Decisions 13 to 15, rules 14 to 16 and cases 14 and 15
+  changed or are new. Parts 1 to 4 and the model settings did
+  not change. The model is `openai/gpt-oss-120b` on Groq.
+- **Why:** the context does not mark which ideas are selected.
+  The old text said only that the last message is one of them,
+  which cannot identify three or four ideas.
+- **Sample graph:** root "Plan a team offsite for 12 engineers"
+  with four children: A "A cooking class in a shared kitchen", B
+  "A day hike with a picnic lunch", C "An escape room challenge"
+  and D "A volunteering morning at a food bank". No direction,
+  no preferences. The messages were built with `assembleContext`
+  and `buildInstruction`, as `expandNode` builds them, and the
+  answers were checked with `parseIdeas`.
+- **Four nodes (A to D), 3 runs:** all 9 ideas combine all four:
+  a hike, cooking, a puzzle or escape task, and a food bank or
+  shelter. Examples: "Hiking Cooking Relay Challenge" and
+  "Trailblazer Volunteer Culinary Escape".
+- **Three nodes (A to C), 2 runs:** all 6 ideas combine the
+  hike, the cooking and the puzzles. None adds the food bank,
+  which was not selected.
+- **Result:** the cap of 4 holds. Every answer was valid JSON
+  with 3 ideas.
+
 ### 2026-11-12: preferences in the trailing message (#102)
 
 - **Change:** added Part 4, rules 12 and 13, and decision 12.
