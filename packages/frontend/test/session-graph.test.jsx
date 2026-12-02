@@ -18,8 +18,27 @@ import {
 
 const fake = vi.hoisted(() => ({
   requestBrainstorm: null,
-  requestChat: null
+  requestChat: null,
+  fitView: null,
+  flowReady: false
 }));
+
+// the canvas gets a flow instance whose fitView the tests watch
+vi.mock("@xyflow/react", async (importOriginal) => {
+  const actual = await importOriginal();
+  const { createElement } = await import("react");
+  return {
+    ...actual,
+    ReactFlow: (props) =>
+      createElement(actual.ReactFlow, {
+        ...props,
+        onInit: (flow) => {
+          props.onInit?.({ ...flow, fitView: fake.fitView });
+          fake.flowReady = true;
+        }
+      })
+  };
+});
 
 vi.mock("../lib/chat-client", () => ({
   requestChat: (...args) => fake.requestChat(...args)
@@ -39,8 +58,11 @@ vi.mock("../app/sessions/[id]/node-actions", () => ({
 }));
 
 const { SessionGraph } = await import("../app/session-graph");
-const { setNodeStatusAction } =
-  await import("../app/sessions/[id]/node-actions");
+const {
+  addManualChildAction,
+  editNodeAction,
+  setNodeStatusAction
+} = await import("../app/sessions/[id]/node-actions");
 
 // React Flow measures the canvas with ResizeObserver, which jsdom
 // does not have
@@ -51,6 +73,17 @@ beforeAll(() => {
     disconnect() {}
   };
 });
+
+beforeEach(() => {
+  fake.fitView = vi.fn();
+  fake.flowReady = false;
+});
+
+// React Flow hands over its instance after the first render
+async function renderReadyGraph() {
+  renderGraph();
+  await waitFor(() => expect(fake.flowReady).toBe(true));
+}
 
 afterEach(cleanup);
 
@@ -224,6 +257,60 @@ describe("SessionGraph selection", () => {
     expect(canvasNode("Tacos").style.transform).toBe(before);
   });
 
+  test("an edited idea with a title shows the new text on its card", async () => {
+    render(
+      <SessionGraph
+        graph={{
+          nodes: [
+            node("root", "Dinner"),
+            {
+              ...node("left", "A long description of tacos"),
+              data: {
+                content: "A long description of tacos",
+                title: "Taco night",
+                status: "pending"
+              }
+            }
+          ],
+          edges: [edge("root", "left")]
+        }}
+        sessionId="session-1"
+      />
+    );
+    // the server clears the title on an edit (#121)
+    editNodeAction.mockResolvedValueOnce({
+      id: "left",
+      position: { x: 0, y: 0 },
+      data: {
+        content: "Fish tacos",
+        title: null,
+        status: "pending"
+      }
+    });
+    clickIdea("Taco night");
+    const before = canvasNode("Taco night").style.transform;
+
+    fireEvent.change(screen.getByLabelText("Edit idea"), {
+      target: { value: "Fish tacos" }
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save text" })
+    );
+
+    await waitFor(() =>
+      expect(canvasNode("Fish tacos")).toBeTruthy()
+    );
+    expect(screen.queryByText("Taco night")).toBeNull();
+    expect(canvasNode("Fish tacos").style.transform).toBe(
+      before
+    );
+    expect(editNodeAction).toHaveBeenCalledWith(
+      "session-1",
+      "left",
+      "Fish tacos"
+    );
+  });
+
   test("brainstorming from two ideas sends both and shows the new idea", async () => {
     renderGraph();
 
@@ -290,5 +377,67 @@ describe("SessionGraph selection", () => {
     expect(
       document.querySelectorAll(".react-flow__node").length
     ).toBe(nodeCount);
+  });
+});
+
+// new ideas can land outside the view, so the view fits the
+// graph after ideas are added, and only then (#124)
+describe("SessionGraph view", () => {
+  beforeEach(() => {
+    fake.requestBrainstorm = vi.fn(async () => ({
+      nodes: [node("new", "Sushi tacos")],
+      edges: [edge("left", "new")]
+    }));
+  });
+
+  test("fits the view after a brainstorm", async () => {
+    await renderReadyGraph();
+
+    clickIdea("Tacos");
+    selectBrainstormMode();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Send" })
+    );
+
+    expect(await screen.findByText("Sushi tacos")).toBeTruthy();
+    expect(fake.fitView).toHaveBeenCalledTimes(1);
+  });
+
+  test("fits the view after Add child", async () => {
+    addManualChildAction.mockResolvedValueOnce({
+      nodes: [node("kid", "Fish tacos")],
+      edges: [edge("left", "kid")]
+    });
+    await renderReadyGraph();
+
+    clickIdea("Tacos");
+    fireEvent.change(screen.getByLabelText("Add child"), {
+      target: { value: "Fish tacos" }
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Add child" })
+    );
+
+    expect(await screen.findByText("Fish tacos")).toBeTruthy();
+    expect(fake.fitView).toHaveBeenCalledTimes(1);
+  });
+
+  test("does not move the view on a selection or a like", async () => {
+    setNodeStatusAction.mockResolvedValueOnce({
+      id: "left",
+      position: { x: 0, y: 0 },
+      data: { content: "Tacos", status: "accepted" }
+    });
+    await renderReadyGraph();
+
+    clickIdea("Tacos");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Flag as liked" })
+    );
+
+    await waitFor(() =>
+      expect(setNodeStatusAction).toHaveBeenCalled()
+    );
+    expect(fake.fitView).not.toHaveBeenCalled();
   });
 });

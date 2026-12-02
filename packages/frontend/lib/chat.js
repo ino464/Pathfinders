@@ -17,9 +17,9 @@ export const CHAT_INSTRUCTION =
   "user selected, and marks the selected ideas. Answer the " +
   "user's messages about those ideas in plain, " +
   "conversational text. Keep each reply to a few sentences " +
-  "unless the user asks for more. Do not use JSON, Markdown " +
-  "headings or tables. Nothing you write is added to the " +
-  "brainstorm.";
+  "unless the user asks for more. Do not use JSON or " +
+  "Markdown, such as headings, tables, bold text or bullet " +
+  "symbols. Nothing you write is added to the brainstorm.";
 
 export const OUTLINE_INTRO =
   "These are the ideas that lead to the ones the user " +
@@ -31,6 +31,25 @@ export class ChatError extends Error {
     super(message);
     this.status = status;
   }
+}
+
+// The chat panel shows plain text, and the model sometimes
+// answers in Markdown anyway (#122). This removes headings, bold
+// and italic markers, and turns a list marker into a bullet. It
+// keeps the line breaks. A lone "*" with a space after it, as in
+// "5 * 3", stays.
+export function plainReply(text) {
+  return text
+    .split("\n")
+    .map((line) =>
+      line
+        .replace(/^(\s*)#{1,6}\s+/, "$1")
+        .replace(/^(\s*)[*+-]\s+/, "$1• ")
+        .replace(/\*\*(\S(?:.*?\S)?)\*\*/g, "$1")
+        .replace(/__(\S(?:.*?\S)?)__/g, "$1")
+        .replace(/\*(\S(?:.*?\S)?)\*/g, "$1")
+    )
+    .join("\n");
 }
 
 function collapseWhitespace(text) {
@@ -153,7 +172,7 @@ export async function chatAboutNodes(
     throw new ChatError(502, "The model request failed.");
   }
 
-  const reply = text.trim();
+  const reply = plainReply(text.trim()).trim();
   if (reply === "") {
     throw new ChatError(
       502,

@@ -22,7 +22,7 @@ function compareEdges(a, b) {
       : 0;
 }
 
-// Takes the raw rows from getSession and getExpansionInputs.
+// Takes the raw rows from getSession and getExportInputs.
 // Soft-deleted nodes and every edge that touches one are left
 // out, as getSessionGraph does, so a pruned branch is absent and
 // a child that still has a live parent stays.
@@ -47,6 +47,7 @@ export function serializeSession(
     },
     nodes: liveNodes.map((node) => ({
       id: node.id,
+      title: node.title ?? null,
       content: node.content,
       status: node.status,
       createdAt: node.created_at

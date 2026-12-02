@@ -205,13 +205,16 @@ export async function deleteSession(sessionId) {
 // Raw rows for context assembly, which needs created_at and
 // deleted_at. Deleted nodes and their edges are included on
 // purpose: context assembly decides how to treat them.
-export async function getExpansionInputs(sessionId) {
+// The raw rows of one session, deleted nodes included.
+// nodeColumns picks the node columns, so each caller reads only
+// what it may use.
+async function getSessionRows(sessionId, nodeColumns) {
   const supabase = await createClient();
 
   const results = await Promise.all([
     supabase
       .from("nodes")
-      .select("id, content, status, created_at, deleted_at")
+      .select(nodeColumns)
       .eq("session_id", sessionId),
     supabase
       .from("edges")
@@ -225,6 +228,23 @@ export async function getExpansionInputs(sessionId) {
   const [nodes, edges, preferences] = results.map(unwrap);
 
   return { nodes, edges, preferences };
+}
+
+// For context assembly. It leaves out title, so a title cannot
+// reach the model (#90).
+export async function getExpansionInputs(sessionId) {
+  return getSessionRows(
+    sessionId,
+    "id, content, status, created_at, deleted_at"
+  );
+}
+
+// For the export file, which keeps each node's title (#120).
+export async function getExportInputs(sessionId) {
+  return getSessionRows(
+    sessionId,
+    "id, title, content, status, created_at, deleted_at"
+  );
 }
 
 // Returns a session's preferences in the order context assembly
@@ -432,13 +452,15 @@ export async function updateNodeStatus(nodeId, status) {
 }
 
 // Changes a node's visible text and returns the updated canvas node.
+// An edit clears the title. The card shows the title, so a kept
+// title would hide the new text (#121).
 export async function updateNodeContent(nodeId, content) {
   const supabase = await createClient();
 
   const node = unwrap(
     await supabase
       .from("nodes")
-      .update({ content })
+      .update({ content, title: null })
       .eq("id", nodeId)
       .select(FLOW_NODE_COLUMNS)
       .single()

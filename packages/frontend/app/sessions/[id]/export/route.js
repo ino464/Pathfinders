@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import {
-  getExpansionInputs,
+  getExportInputs,
   getSession
 } from "../../../../lib/graph-data";
 import {
@@ -31,7 +31,7 @@ export async function GET(_request, { params }) {
     );
   }
 
-  const inputs = await getExpansionInputs(session.id);
+  const inputs = await getExportInputs(session.id);
   const file = serializeSession(
     { session, ...inputs },
     new Date().toISOString()

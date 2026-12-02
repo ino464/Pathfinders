@@ -2,13 +2,12 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const fake = vi.hoisted(() => ({
   session: null,
-  getExpansionInputs: null
+  getExportInputs: null
 }));
 
 vi.mock("../lib/graph-data", () => ({
   getSession: async () => fake.session,
-  getExpansionInputs: (...args) =>
-    fake.getExpansionInputs(...args)
+  getExportInputs: (...args) => fake.getExportInputs(...args)
 }));
 
 const { GET } =
@@ -30,7 +29,7 @@ describe("GET /sessions/[id]/export", () => {
       title: "Trip ideas",
       root_node_id: "a"
     };
-    fake.getExpansionInputs = vi.fn(async () => ({
+    fake.getExportInputs = vi.fn(async () => ({
       nodes: [
         {
           id: "a",
@@ -49,7 +48,7 @@ describe("GET /sessions/[id]/export", () => {
     const response = await get("not-a-uuid");
 
     expect(response.status).toBe(404);
-    expect(fake.getExpansionInputs).not.toHaveBeenCalled();
+    expect(fake.getExportInputs).not.toHaveBeenCalled();
   });
 
   test("returns 404 when the session is not the user's", async () => {
@@ -58,7 +57,7 @@ describe("GET /sessions/[id]/export", () => {
     const response = await get(SESSION);
 
     expect(response.status).toBe(404);
-    expect(fake.getExpansionInputs).not.toHaveBeenCalled();
+    expect(fake.getExportInputs).not.toHaveBeenCalled();
   });
 
   test("downloads the session as a JSON file", async () => {
@@ -71,9 +70,7 @@ describe("GET /sessions/[id]/export", () => {
     expect(response.headers.get("Content-Disposition")).toBe(
       'attachment; filename="trip-ideas.pathfinders.json"'
     );
-    expect(fake.getExpansionInputs).toHaveBeenCalledWith(
-      SESSION
-    );
+    expect(fake.getExportInputs).toHaveBeenCalledWith(SESSION);
 
     const file = await response.json();
     expect(file.format).toBe("pathfinders-session");

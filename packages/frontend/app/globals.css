@@ -336,3 +336,9 @@ a {
   stroke: var(--color-accent);
   stroke-width: 2;
 }
+
+/* a chat reply keeps its line breaks, so a list from the model
+   shows one item per line (#122) */
+.chat-panel__text {
+  white-space: pre-line;
+}

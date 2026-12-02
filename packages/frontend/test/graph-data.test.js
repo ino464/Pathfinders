@@ -17,6 +17,7 @@ const {
   getLatestSession,
   getSessionGraph,
   getExpansionInputs,
+  getExportInputs,
   addChildren,
   addManualChild,
   addNode,
@@ -492,6 +493,57 @@ describe("getExpansionInputs", () => {
   });
 });
 
+describe("getExportInputs", () => {
+  // the export file keeps each node's title (#120)
+  test("selects the title with the rest of the session's rows", async () => {
+    const nodes = [
+      {
+        id: "r",
+        title: null,
+        content: "Root",
+        status: "pending",
+        created_at: "2026-01-01T00:00:01Z",
+        deleted_at: null
+      },
+      {
+        id: "a",
+        title: "Idea A",
+        content: "A longer description",
+        status: "accepted",
+        created_at: "2026-01-01T00:00:02Z",
+        deleted_at: null
+      }
+    ];
+    fake.client = fakeClient({
+      results: {
+        nodes: [{ data: nodes, error: null }],
+        edges: [{ data: [], error: null }],
+        preferences: [{ data: [], error: null }]
+      }
+    });
+
+    const inputs = await getExportInputs("s1");
+
+    expect(inputs).toEqual({
+      nodes,
+      edges: [],
+      preferences: []
+    });
+    const nodesCall = fake.client.calls.find(
+      (call) => call.table === "nodes"
+    );
+    const select = nodesCall.ops.find(
+      ([op]) => op === "select"
+    );
+    expect(select[1]).toContain("title");
+    expect(nodesCall.ops).toContainEqual([
+      "eq",
+      "session_id",
+      "s1"
+    ]);
+  });
+});
+
 describe("addChildren", () => {
   test("calls add_children_to_parents and returns React Flow shapes", async () => {
     fake.client = fakeClient({
@@ -922,7 +974,9 @@ describe("updateNodeStatus", () => {
 });
 
 describe("updateNodeContent", () => {
-  test("updates the content, leaves the title alone and returns the node", async () => {
+  // the card shows the title, so an edit clears it and the card
+  // shows the new text (#121)
+  test("updates the content, clears the title and returns the node", async () => {
     fake.client = fakeClient({
       results: {
         nodes: [
@@ -930,7 +984,7 @@ describe("updateNodeContent", () => {
             data: {
               id: "n1",
               content: "Edited idea",
-              title: "Kept title",
+              title: null,
               status: "pending",
               position_x: null,
               position_y: null
@@ -944,9 +998,9 @@ describe("updateNodeContent", () => {
     const node = await updateNodeContent("n1", "Edited idea");
 
     expect(node.data.content).toBe("Edited idea");
-    expect(node.data.title).toBe("Kept title");
+    expect(node.data.title).toBeNull();
     expect(fake.client.calls[0].ops.slice(0, 2)).toEqual([
-      ["update", { content: "Edited idea" }],
+      ["update", { content: "Edited idea", title: null }],
       ["eq", "id", "n1"]
     ]);
   });

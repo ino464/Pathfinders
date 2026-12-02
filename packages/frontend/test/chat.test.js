@@ -117,6 +117,36 @@ describe("chatAboutNodes", () => {
     expect(result).toEqual({ reply: "Kyoto is lovely then." });
   });
 
+  // the panel shows text, not Markdown (#122)
+  test("removes Markdown from the reply", async () => {
+    fake.completion = answerWith(
+      [
+        "## Costs",
+        "A kit runs about **$35-$45 per person**.",
+        "* Pans: *about* $20",
+        "- Knives: __$15__",
+        "Split 5 * 3 ways."
+      ].join("\n")
+    );
+
+    const result = await chatAboutNodes(
+      "s1",
+      ["B"],
+      [],
+      "And what would it cost?"
+    );
+
+    expect(result.reply).toBe(
+      [
+        "Costs",
+        "A kit runs about $35-$45 per person.",
+        "• Pans: about $20",
+        "• Knives: $15",
+        "Split 5 * 3 ways."
+      ].join("\n")
+    );
+  });
+
   test("asks Groq for free text with the chat model", async () => {
     await chatAboutNodes("s1", ["B"], [], "Why?");
 

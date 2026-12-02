@@ -119,30 +119,35 @@ describe("serializeSession", () => {
     expect(file.nodes).toEqual([
       {
         id: "a",
+        title: null,
         content: "idea a",
         status: "pending",
         createdAt: "2026-11-01T10:00:00+00:00"
       },
       {
         id: "b",
+        title: null,
         content: "idea b",
         status: "accepted",
         createdAt: "2026-11-01T10:01:00+00:00"
       },
       {
         id: "c",
+        title: null,
         content: "idea c",
         status: "rejected",
         createdAt: "2026-11-01T10:02:00+00:00"
       },
       {
         id: "d",
+        title: null,
         content: "idea d",
         status: "pending",
         createdAt: "2026-11-01T10:03:00+00:00"
       },
       {
         id: "g",
+        title: null,
         content: "idea g",
         status: "pending",
         createdAt: "2026-11-01T10:06:00+00:00"
@@ -182,6 +187,23 @@ describe("serializeSession", () => {
 
     expect(file.session.rootNodeId).toBeNull();
     expect(file.nodes.map((n) => n.id)).not.toContain("a");
+  });
+
+  // the canvas shows a node's title, so the file keeps it (#120)
+  test("keeps each idea's title, and null for an idea without one", () => {
+    const inputs = sampleInputs();
+    inputs.nodes = inputs.nodes.map((n) =>
+      n.id === "b" ? { ...n, title: "Coastal trip" } : n
+    );
+
+    const file = serializeSession(inputs, EXPORTED_AT);
+    const byId = Object.fromEntries(
+      file.nodes.map((n) => [n.id, n])
+    );
+
+    expect(byId.b.title).toBe("Coastal trip");
+    expect(byId.b.content).toBe("idea b");
+    expect(byId.a.title).toBeNull();
   });
 
   test("keeps a missing title as null", () => {

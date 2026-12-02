@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Background,
   Controls,
@@ -67,6 +67,8 @@ function SessionNode({ data, selected }) {
 
 const nodeTypes = { session: SessionNode };
 
+const FIT_VIEW_OPTIONS = { padding: 0.25 };
+
 export function SessionGraph({ graph, sessionId }) {
   const canvasGraph = useMemo(
     () => toCanvasGraph(graph),
@@ -78,6 +80,8 @@ export function SessionGraph({ graph, sessionId }) {
   const [edges, setEdges, onEdgesChange] = useEdgesState(
     canvasGraph.edges
   );
+  const flowRef = useRef(null);
+  const [fitRequest, setFitRequest] = useState(0);
   const [isExpanding, setIsExpanding] = useState(false);
   const [isChatting, setIsChatting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -176,6 +180,24 @@ export function SessionGraph({ graph, sessionId }) {
     );
   }
 
+  // New ideas can land outside the view, so the view fits the
+  // whole graph again after ideas are added (#124). The fit runs
+  // after React commits the new nodes: called earlier, React Flow
+  // can fit the old graph. React Flow then waits until it has
+  // measured the new nodes. A like, an edit or a selection change
+  // does not move the view.
+  useEffect(() => {
+    if (fitRequest === 0) return;
+    flowRef.current?.fitView({
+      ...FIT_VIEW_OPTIONS,
+      duration: 300
+    });
+  }, [fitRequest]);
+
+  function fitNewIdeas() {
+    setFitRequest((count) => count + 1);
+  }
+
   // Creates new ideas from the one or two selected nodes. With
   // two, every new idea has both as parents (#73). The composer
   // (#72) passes the typed text as the instruction.
@@ -196,6 +218,7 @@ export function SessionGraph({ graph, sessionId }) {
       });
       setNodes(nextGraph.nodes);
       setEdges(nextGraph.edges);
+      fitNewIdeas();
     } catch (err) {
       setError(err.message ?? "The expansion failed.");
     } finally {
@@ -335,6 +358,7 @@ export function SessionGraph({ graph, sessionId }) {
       });
       setNodes(nextGraph.nodes);
       setEdges(nextGraph.edges);
+      fitNewIdeas();
       setChildText("");
     } catch (err) {
       setError(err.message ?? "The child could not be added.");
@@ -513,8 +537,11 @@ export function SessionGraph({ graph, sessionId }) {
           selectionKeyCode={null}
           multiSelectionKeyCode={null}
           deleteKeyCode={null}
+          onInit={(flow) => {
+            flowRef.current = flow;
+          }}
           fitView
-          fitViewOptions={{ padding: 0.25 }}
+          fitViewOptions={FIT_VIEW_OPTIONS}
           minZoom={0.3}
           maxZoom={1.75}>
           <Background gap={18} size={1} />
