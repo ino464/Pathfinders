@@ -17,6 +17,7 @@ const {
   getLatestSession,
   getSessionGraph,
   getExpansionInputs,
+  getExportInputs,
   addChildren,
   addManualChild,
   addNode,
@@ -489,6 +490,57 @@ describe("getExpansionInputs", () => {
     await expect(getExpansionInputs("s1")).rejects.toBe(
       failure
     );
+  });
+});
+
+describe("getExportInputs", () => {
+  // the export file keeps each node's title (#120)
+  test("selects the title with the rest of the session's rows", async () => {
+    const nodes = [
+      {
+        id: "r",
+        title: null,
+        content: "Root",
+        status: "pending",
+        created_at: "2026-01-01T00:00:01Z",
+        deleted_at: null
+      },
+      {
+        id: "a",
+        title: "Idea A",
+        content: "A longer description",
+        status: "accepted",
+        created_at: "2026-01-01T00:00:02Z",
+        deleted_at: null
+      }
+    ];
+    fake.client = fakeClient({
+      results: {
+        nodes: [{ data: nodes, error: null }],
+        edges: [{ data: [], error: null }],
+        preferences: [{ data: [], error: null }]
+      }
+    });
+
+    const inputs = await getExportInputs("s1");
+
+    expect(inputs).toEqual({
+      nodes,
+      edges: [],
+      preferences: []
+    });
+    const nodesCall = fake.client.calls.find(
+      (call) => call.table === "nodes"
+    );
+    const select = nodesCall.ops.find(
+      ([op]) => op === "select"
+    );
+    expect(select[1]).toContain("title");
+    expect(nodesCall.ops).toContainEqual([
+      "eq",
+      "session_id",
+      "s1"
+    ]);
   });
 });
 

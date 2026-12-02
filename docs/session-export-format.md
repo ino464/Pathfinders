@@ -26,24 +26,28 @@ merged idea `d` whose parents are `b` and `c`:
   "nodes": [
     {
       "id": "0b6c…-a",
+      "title": null,
       "content": "Plan a weekend trip",
       "status": "pending",
       "createdAt": "2026-11-01T10:00:00.123456+00:00"
     },
     {
       "id": "1d2e…-b",
+      "title": "Coast",
       "content": "Go to the coast",
       "status": "accepted",
       "createdAt": "2026-11-01T10:01:00.000000+00:00"
     },
     {
       "id": "2f3a…-c",
+      "title": "Mountains",
       "content": "Go to the mountains",
       "status": "rejected",
       "createdAt": "2026-11-01T10:01:00.000001+00:00"
     },
     {
       "id": "3a4b…-d",
+      "title": "Coastal mountain town",
       "content": "A coastal mountain town",
       "status": "pending",
       "createdAt": "2026-11-01T10:02:00.000000+00:00"
@@ -93,12 +97,13 @@ When `rootNodeId` is not `null`, it is the `id` of one entry in
 
 Each entry is one idea.
 
-| Field       | Type   | Meaning                                                                                                                         |
-| ----------- | ------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `id`        | string | The idea's UUID in the exporting database. It is unique in the file. Edges and `rootNodeId` refer to it.                        |
-| `content`   | string | The idea text. The app does not write empty text, but the database does not enforce it, so import must check it.                |
-| `status`    | string | `"pending"`, `"accepted"` or `"rejected"`. The canvas shows `accepted` as a liked flag and `rejected` as a disliked flag (#91). |
-| `createdAt` | string | When the idea was created, ISO 8601 with a UTC offset, as the database stores it.                                               |
+| Field       | Type           | Meaning                                                                                                                                               |
+| ----------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`        | string         | The idea's UUID in the exporting database. It is unique in the file. Edges and `rootNodeId` refer to it.                                              |
+| `title`     | string or null | The short name the canvas shows on the idea's card (#90). `null` for an idea without one, such as the root, an idea added by hand, or an edited idea. |
+| `content`   | string         | The idea text. The app does not write empty text, but the database does not enforce it, so import must check it.                                      |
+| `status`    | string         | `"pending"`, `"accepted"` or `"rejected"`. The canvas shows `accepted` as a liked flag and `rejected` as a disliked flag (#91).                       |
+| `createdAt` | string         | When the idea was created, ISO 8601 with a UTC offset, as the database stores it.                                                                     |
 
 The entries are in order of `createdAt`, then `id`. Context
 assembly also orders ideas by creation time, so keep `createdAt`
@@ -159,9 +164,9 @@ include preference ids, because nothing refers to a preference.
 
 ## Versions
 
-| Version | Change         |
-| ------- | -------------- |
-| 1       | First version. |
+| Version | Change                                                                                                         |
+| ------- | -------------------------------------------------------------------------------------------------------------- |
+| 1       | First version. `title` on each node was added before any import existed (#120), so the version did not change. |
 
 Increase `version` for any change that an older import cannot
 read, such as a new required field or a field with a new

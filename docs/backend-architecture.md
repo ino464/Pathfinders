@@ -56,9 +56,10 @@ functions:
 
 - Sessions: `createSession`, `getLatestSession`, `listSessions`,
   `getSession`, `renameSession` and `deleteSession`.
-- Graph: `getSessionGraph`, `getExpansionInputs`, `addNode`,
-  `addEdge`, `addChildren`, `addManualChild`,
-  `updateNodeStatus`, `updateNodeContent` and `deleteSubtree`.
+- Graph: `getSessionGraph`, `getExpansionInputs`,
+  `getExportInputs`, `addNode`, `addEdge`, `addChildren`,
+  `addManualChild`, `updateNodeStatus`, `updateNodeContent` and
+  `deleteSubtree`.
 - Preferences: `listPreferences`, `addPreference` and
   `removePreference`.
 - Chat limit: `countChatTurnsSince` and `addChatTurn` (#71).
@@ -79,6 +80,8 @@ Notes on the functions:
   edges, and preferences. It includes deleted nodes, because
   context assembly decides how to treat them. It does not select
   `title`, so a title cannot reach the model (#90).
+  `getExportInputs` reads the same rows with `title`, for the
+  export file (#120).
 - `listPreferences` returns a session's preferences in
   `created_at` order, then `id` order. Context assembly joins
   them in the same order, so the preferences panel on the
