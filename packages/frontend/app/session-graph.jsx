@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Background,
   Controls,
@@ -81,6 +81,7 @@ export function SessionGraph({ graph, sessionId }) {
     canvasGraph.edges
   );
   const flowRef = useRef(null);
+  const [fitRequest, setFitRequest] = useState(0);
   const [isExpanding, setIsExpanding] = useState(false);
   const [isChatting, setIsChatting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -180,14 +181,21 @@ export function SessionGraph({ graph, sessionId }) {
   }
 
   // New ideas can land outside the view, so the view fits the
-  // whole graph again after ideas are added (#124). React Flow
-  // waits until it has measured the new nodes. A like, an edit or
-  // a selection change does not move the view.
-  function fitNewIdeas() {
+  // whole graph again after ideas are added (#124). The fit runs
+  // after React commits the new nodes: called earlier, React Flow
+  // can fit the old graph. React Flow then waits until it has
+  // measured the new nodes. A like, an edit or a selection change
+  // does not move the view.
+  useEffect(() => {
+    if (fitRequest === 0) return;
     flowRef.current?.fitView({
       ...FIT_VIEW_OPTIONS,
       duration: 300
     });
+  }, [fitRequest]);
+
+  function fitNewIdeas() {
+    setFitRequest((count) => count + 1);
   }
 
   // Creates new ideas from the one or two selected nodes. With
