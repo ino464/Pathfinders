@@ -1,6 +1,6 @@
 const EXPAND_URL = "/api/expand";
 
-// Asks the server for new ideas from one or two selected nodes
+// Asks the server for new ideas from one to four selected nodes
 // and returns the saved nodes and edges (#73, #94). instruction
 // is the user's optional direction; an empty one is left out.
 // Error responses become ordinary Errors that the interface can

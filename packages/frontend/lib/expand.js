@@ -29,13 +29,17 @@ export const BASE_INSTRUCTION =
   "Suggest 3 new ideas that build on the last message above. " +
   ANSWER_FORMAT;
 
-// Part 1 when the user selected two nodes (#73). It refers to
-// the two ideas without naming them: the last message above is
-// the later of the two selected nodes.
-export const TWO_NODE_INSTRUCTION =
-  "Suggest 3 new ideas that combine the two ideas the user " +
-  "selected above. The last message above is one of them. " +
-  ANSWER_FORMAT;
+// Part 1 when the user selected two to four nodes (#73, #114).
+// It names every selected idea, because the context above holds
+// the selected ideas and their ancestors with nothing to mark
+// which ones are selected.
+export function multiNodeInstruction(ideas) {
+  return [
+    `Suggest 3 new ideas that combine all ${ideas.length} of these ideas the user selected above:`,
+    ...ideas.map((idea) => `- ${collapseWhitespace(idea)}`),
+    ANSWER_FORMAT
+  ].join("\n");
+}
 
 function collapseWhitespace(text) {
   return text.replace(/\s+/g, " ").trim();
@@ -48,16 +52,23 @@ function byCreatedAtThenId(a, b) {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
-// targetCount is how many nodes the user selected. With more
-// than one, Part 1 is the two-node text.
+// selected is the rows of the nodes the user selected. With more
+// than one, Part 1 is the multi-node text, which names them
+// oldest first.
 export function buildInstruction(
   children,
   direction,
   preferences = [],
-  targetCount = 1
+  selected = []
 ) {
   const parts = [
-    targetCount > 1 ? TWO_NODE_INSTRUCTION : BASE_INSTRUCTION
+    selected.length > 1
+      ? multiNodeInstruction(
+          [...selected]
+            .sort(byCreatedAtThenId)
+            .map((n) => n.content)
+        )
+      : BASE_INSTRUCTION
   ];
 
   const listed = children
@@ -254,7 +265,7 @@ export async function expandNode(
       children,
       direction,
       preferences,
-      targetIds.length
+      targetIds.map((id) => nodes.find((n) => n.id === id))
     )
   });
 

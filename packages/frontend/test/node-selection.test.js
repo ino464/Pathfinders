@@ -22,9 +22,26 @@ describe("nextSelection", () => {
     expect(nextSelection(["a"], "a", true)).toEqual([]);
   });
 
-  test("a third additive click replaces the selection", () => {
-    expect(MAX_SELECTED).toBe(2);
-    expect(nextSelection(["a", "b"], "c", true)).toEqual(["c"]);
+  // up to four nodes can be combined (#114)
+  test("additive clicks add up to four nodes", () => {
+    expect(MAX_SELECTED).toBe(4);
+    expect(nextSelection(["a", "b"], "c", true)).toEqual([
+      "a",
+      "b",
+      "c"
+    ]);
+    expect(nextSelection(["a", "b", "c"], "d", true)).toEqual([
+      "a",
+      "b",
+      "c",
+      "d"
+    ]);
+  });
+
+  test("a fifth additive click replaces the selection", () => {
+    expect(
+      nextSelection(["a", "b", "c", "d"], "e", true)
+    ).toEqual(["e"]);
   });
 
   test("an additive click with nothing selected selects the node", () => {
