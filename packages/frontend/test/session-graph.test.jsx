@@ -335,6 +335,96 @@ describe("SessionGraph selection", () => {
     );
   });
 
+  // a longer text makes the middle card taller, so the layout
+  // runs again and the other cards move instead of overlapping
+  test("an edit that makes a card taller moves the cards below it", async () => {
+    const long = "A long taco crawl across town "
+      .repeat(8)
+      .trim();
+    editNodeAction.mockResolvedValueOnce({
+      id: "right",
+      position: { x: 0, y: 0 },
+      data: { content: long, title: null, status: "pending" }
+    });
+    renderGraph();
+    clickIdea("Sushi");
+    const others = ["Tacos", "Pizza"].map(
+      (text) => canvasNode(text).style.transform
+    );
+
+    fireEvent.change(screen.getByLabelText("Edit idea"), {
+      target: { value: long }
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save text" })
+    );
+
+    await waitFor(() => expect(canvasNode(long)).toBeTruthy());
+    expect(
+      ["Tacos", "Pizza"].map(
+        (text) => canvasNode(text).style.transform
+      )
+    ).not.toEqual(others);
+  });
+
+  test("an edit that keeps the card height keeps every card in place", async () => {
+    editNodeAction.mockResolvedValueOnce({
+      id: "left",
+      position: { x: 0, y: 0 },
+      data: {
+        content: "Tamales",
+        title: null,
+        status: "pending"
+      }
+    });
+    renderGraph();
+    clickIdea("Tacos");
+    const before = ["Tacos", "Sushi", "Pizza"].map(
+      (text) => canvasNode(text).style.transform
+    );
+
+    fireEvent.change(screen.getByLabelText("Edit idea"), {
+      target: { value: "Tamales" }
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save text" })
+    );
+
+    await waitFor(() =>
+      expect(canvasNode("Tamales")).toBeTruthy()
+    );
+    expect(
+      ["Tamales", "Sushi", "Pizza"].map(
+        (text) => canvasNode(text).style.transform
+      )
+    ).toEqual(before);
+  });
+
+  // the hint follows the selection cap (#114)
+  test("the hint says how many ideas can be combined", () => {
+    renderGraph();
+
+    expect(
+      screen.getByText(
+        "Select an idea to expand it. Shift-click up to 3 more ideas to combine them."
+      )
+    ).toBeTruthy();
+  });
+
+  // deleting the starting idea would leave a session with no
+  // ideas and no way to add one
+  test("Delete branch is off for the starting idea", () => {
+    renderGraph();
+    const deleteBranch = () =>
+      screen.getByRole("button", { name: "Delete branch" });
+
+    clickIdea("Dinner");
+    expect(deleteBranch().disabled).toBe(true);
+
+    clickIdea("Tacos");
+    expect(deleteBranch().disabled).toBe(false);
+  });
+
   test("brainstorming from two ideas sends both and shows the new idea", async () => {
     renderGraph();
 

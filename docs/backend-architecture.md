@@ -113,7 +113,10 @@ its live parents is being deleted. A merged node that still has
 a live parent outside the deleted branch survives, and so does
 everything under it. A merged node whose parents are all inside
 the deleted branch is deleted with it. Deleting the root deletes
-the whole session's graph.
+the whole session's graph. The canvas does not offer this:
+**Delete branch** is off for the root, because a session with no
+live ideas has nothing left to select. Deleting the session from
+the home page removes it instead.
 
 The team chose this rule on 2026-10-15, settling the open
 question in `docs/UML.md`.
