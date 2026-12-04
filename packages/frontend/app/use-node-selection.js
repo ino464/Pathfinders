@@ -9,8 +9,8 @@ import {
   sameSelection
 } from "../lib/node-selection";
 
-// Holds the ids of the selected nodes on the canvas, at most two
-// (#94). The composer (#72) reads the same selection. onChange
+// Holds the ids of the selected nodes on the canvas, at most
+// MAX_SELECTED (#94, #114). The composer (#72) reads the same selection. onChange
 // receives the new ids after each change, so a chat can end when
 // the selection changes.
 export function useNodeSelection(onChange, beforeChange) {

@@ -15,7 +15,11 @@ import "@xyflow/react/dist/style.css";
 import { requestChat } from "../lib/chat-client";
 import { requestBrainstorm } from "../lib/expand-client";
 import { highlightSelection } from "../lib/graph-highlight";
-import { layoutGraph, nodeLabel } from "../lib/graph-layout";
+import {
+  estimateHeight,
+  layoutGraph,
+  nodeLabel
+} from "../lib/graph-layout";
 import { FLAGS, nextFlagStatus } from "../lib/node-status";
 import { ChatPanel } from "./chat-panel";
 import { SessionComposer } from "./session-composer";
@@ -292,6 +296,36 @@ export function SessionGraph({ graph, sessionId }) {
     );
   }
 
+  // An edit can change a card's height, for example when the
+  // title gives way to a long description (#121). The layout
+  // then runs again, so the cards below move instead of
+  // overlapping it. Otherwise the node keeps its place, as for a
+  // like (#119).
+  function saveEditedNode(updatedNode) {
+    const current = nodes.find(
+      (node) => node.id === updatedNode.id
+    );
+    if (
+      !current ||
+      estimateHeight(nodeLabel(current.data)) ===
+        estimateHeight(nodeLabel(updatedNode.data))
+    ) {
+      replaceNode(updatedNode);
+      return;
+    }
+
+    const nextGraph = toCanvasGraph({
+      nodes: nodes.map((node) =>
+        node.id === updatedNode.id
+          ? { ...node, data: updatedNode.data }
+          : node
+      ),
+      edges
+    });
+    setNodes(nextGraph.nodes);
+    setEdges(nextGraph.edges);
+  }
+
   async function saveStatus(status) {
     if (!selectedNode || isBusy) return;
 
@@ -327,7 +361,7 @@ export function SessionGraph({ graph, sessionId }) {
       );
       if (!node)
         throw new Error("The node text could not be saved.");
-      replaceNode(node);
+      saveEditedNode(node);
       setNodeText(node.data.content);
       endChat();
     } catch (err) {
