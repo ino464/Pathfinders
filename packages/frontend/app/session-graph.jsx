@@ -20,6 +20,7 @@ import {
   layoutGraph,
   nodeLabel
 } from "../lib/graph-layout";
+import { MAX_SELECTED } from "../lib/node-selection";
 import { FLAGS, nextFlagStatus } from "../lib/node-status";
 import { ChatPanel } from "./chat-panel";
 import { SessionComposer } from "./session-composer";
@@ -106,6 +107,12 @@ export function SessionGraph({ graph, sessionId }) {
   const selectedNode =
     selectedNodes.length === 1 ? selectedNodes[0] : null;
   const isBusy = isExpanding || isChatting || isSaving;
+  // The starting idea has no parent. Deleting it would delete
+  // every idea and leave nothing to select, so Delete branch is
+  // off for it. Deleting the session removes it instead.
+  const isRootSelected =
+    selectedNode !== null &&
+    !edges.some((edge) => edge.target === selectedNode.id);
 
   // the selection's ancestors and children stay clear, and the
   // other ideas and edges fade
@@ -466,8 +473,8 @@ export function SessionGraph({ graph, sessionId }) {
             </>
           ) : (
             <p>
-              Select an idea to expand it. Shift-click a second
-              idea to combine the two.
+              Select an idea to expand it. Shift-click up to{" "}
+              {MAX_SELECTED - 1} more ideas to combine them.
             </p>
           )}
         </div>
@@ -551,7 +558,12 @@ export function SessionGraph({ graph, sessionId }) {
         <button
           type="button"
           onClick={pruneSelectedNode}
-          disabled={!selectedNode || isBusy}>
+          disabled={!selectedNode || isRootSelected || isBusy}
+          title={
+            isRootSelected
+              ? "The starting idea stays. Delete the session from the home page instead."
+              : undefined
+          }>
           Delete branch
         </button>
         {error && <p role="alert">{error}</p>}

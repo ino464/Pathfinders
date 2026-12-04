@@ -400,6 +400,31 @@ describe("SessionGraph selection", () => {
     ).toEqual(before);
   });
 
+  // the hint follows the selection cap (#114)
+  test("the hint says how many ideas can be combined", () => {
+    renderGraph();
+
+    expect(
+      screen.getByText(
+        "Select an idea to expand it. Shift-click up to 3 more ideas to combine them."
+      )
+    ).toBeTruthy();
+  });
+
+  // deleting the starting idea would leave a session with no
+  // ideas and no way to add one
+  test("Delete branch is off for the starting idea", () => {
+    renderGraph();
+    const deleteBranch = () =>
+      screen.getByRole("button", { name: "Delete branch" });
+
+    clickIdea("Dinner");
+    expect(deleteBranch().disabled).toBe(true);
+
+    clickIdea("Tacos");
+    expect(deleteBranch().disabled).toBe(false);
+  });
+
   test("brainstorming from two ideas sends both and shows the new idea", async () => {
     renderGraph();
 
