@@ -1,4 +1,5 @@
-# Runs Prettier, ESLint, the tests and the build on every pull request.
+# Runs ESLint, Prettier, the tests and the build on every pull request
+# and every push to main (TE8).
 name: CI
 
 on:
@@ -36,11 +37,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Read-only check. It reports unformatted files and never rewrites them.
-      - name: Check formatting
-        run: npm run format:check
-
-      # Skips any workspace package that has no lint script.
+      # ESLint in each workspace that has a lint script, then the
+      # read-only Prettier check, which never rewrites a file.
       - name: Lint
         run: npm run lint
 
