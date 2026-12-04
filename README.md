@@ -352,7 +352,7 @@ client component or sent to the browser.
 | `npm test`                    | Runs the Vitest suite           |
 | `npm run test:ui -w frontend` | Runs the Playwright UI tests    |
 | `npm run build -w frontend`   | Creates a production build      |
-| `npm run lint`                | Checks the project with ESLint  |
+| `npm run lint`                | Runs ESLint and Prettier checks |
 | `npm run format:check`        | Checks code formatting          |
 | `npm run format`              | Fixes code formatting           |
 | `npx supabase db push`        | Applies migrations to hosted    |
@@ -459,13 +459,44 @@ that the guest may need manual cleanup.
 
 ## Continuous Integration
 
-GitHub Actions runs automated checks on every pull request and
-push to `main`. The CI workflow verifies:
+GitHub Actions runs `.github/workflows/ci-testing.yml` on every
+pull request and every push to `main`. On Ubuntu with Node 22,
+the workflow:
 
-- ESLint passes
-- Prettier formatting is correct
-- The Vitest suite passes
-- The application builds successfully
+1. Installs the locked dependencies with `npm ci`.
+2. Runs `npm run lint`: ESLint, then the Prettier check.
+3. Runs `npm test`: the Vitest suite. Supabase and Groq are
+   replaced by fakes, so CI needs no database and no API keys.
+4. Runs `npm run build`: the production Next.js build.
+
+A failed step fails the check on the pull request. The
+Playwright tests need hosted Supabase, so they do not run in CI.
+
+## Continuous Deployment
+
+Vercel hosts the app at
+[pathfinders-six.vercel.app](https://pathfinders-six.vercel.app).
+The Vercel project is connected to this repository through
+Vercel's GitHub integration:
+
+- Every push to `main`, including a merged pull request, deploys
+  to production.
+- Every pull request gets a preview deployment, and its link
+  shows on the pull request.
+
+Vercel runs `npm install` and the frontend build itself. It
+reads these environment variables from the Vercel project
+settings, not from the repository:
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+- `SUPABASE_SECRET_KEY`
+- `GROQ_API_KEY`
+
+Database migrations are not part of the deployment. Apply a new
+migration to the hosted project with `npx supabase db push`
+before or with the merge that needs it (see
+[Working with the database](#working-with-the-database)).
 
 ## Project Status
 
