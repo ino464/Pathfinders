@@ -71,11 +71,27 @@ describe("proxy", () => {
   });
 
   test("sends a signed-in user from /login to the app", async () => {
-    fake.claims = { sub: "user-1", is_anonymous: true };
+    fake.claims = { sub: "user-1", is_anonymous: false };
 
     const response = await visit("/login");
 
     expect(redirectedTo(response)).toBe("/");
+  });
+
+  test("shows /login to a guest, who can sign in from there", async () => {
+    fake.claims = { sub: "user-1", is_anonymous: true };
+
+    const response = await visit("/login");
+
+    expect(redirectedTo(response)).toBeNull();
+  });
+
+  test("lets a guest open the app", async () => {
+    fake.claims = { sub: "user-1", is_anonymous: true };
+
+    const response = await visit("/");
+
+    expect(redirectedTo(response)).toBeNull();
   });
 
   test("leaves the auth callback and API routes alone", async () => {

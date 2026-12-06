@@ -8,7 +8,7 @@ export const NODE_WIDTH = 200;
 const PADDING_AND_BORDER = 2 * 12 + 2 * 1;
 const LINE_HEIGHT = 15 * 1.3;
 // Fewer characters than fit, because words wrap early.
-const CHARS_PER_LINE = 20;
+const CHARS_PER_LINE = 18;
 
 // The text a node shows on the canvas: its title, or its content
 // when it has none (#90). The node and the layout both use this,

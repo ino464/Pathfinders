@@ -54,7 +54,11 @@ describe("SiteHeader", () => {
   });
 
   test("links all sessions and the account page for a signed-in user", () => {
-    auth.user = { id: "u1", is_anonymous: true };
+    auth.user = {
+      id: "u1",
+      email: "a@b.c",
+      is_anonymous: false
+    };
     render(<SiteHeader />);
 
     expect(
@@ -67,6 +71,28 @@ describe("SiteHeader", () => {
         .getByRole("link", { name: "Account" })
         .getAttribute("href")
     ).toBe("/account");
+    expect(
+      screen.queryByRole("link", { name: "Log in" })
+    ).toBeNull();
+  });
+
+  test("offers Log in instead of Account to a guest", () => {
+    auth.user = { id: "u1", is_anonymous: true };
+    render(<SiteHeader />);
+
+    expect(
+      screen
+        .getByRole("link", { name: "All sessions" })
+        .getAttribute("href")
+    ).toBe("/");
+    expect(
+      screen
+        .getByRole("link", { name: "Log in" })
+        .getAttribute("href")
+    ).toBe("/login");
+    expect(
+      screen.queryByRole("link", { name: "Account" })
+    ).toBeNull();
   });
 
   test("shows a title without making it a heading", () => {

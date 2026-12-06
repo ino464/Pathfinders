@@ -591,12 +591,13 @@ export function SessionGraph({ graph, sessionId, children }) {
             <p>
               <strong>Only the starting idea so far.</strong>{" "}
               {selectedIds.length > 0
-                ? "Choose Brainstorm and press Send to grow its first branches."
-                : "Select it, then choose Brainstorm and press Send to grow its first branches."}
+                ? "Choose Brainstorm and press Expand to grow its first branches."
+                : "Select it, then choose Brainstorm and press Expand to grow its first branches."}
             </p>
             {selectedIds.length === 0 && (
               <button
                 type="button"
+                className="button--primary button--sm"
                 onClick={() => clickNode(onlyRoot.id, false)}>
                 Select the starting idea
               </button>
@@ -622,6 +623,7 @@ export function SessionGraph({ graph, sessionId, children }) {
           onInit={(flow) => {
             flowRef.current = flow;
           }}
+          colorMode="dark"
           fitView
           fitViewOptions={FIT_VIEW_OPTIONS}
           minZoom={0.3}
@@ -755,6 +757,7 @@ export function SessionGraph({ graph, sessionId, children }) {
           </form>
           <button
             type="button"
+            className="button--danger"
             onClick={pruneSelectedNode}
             disabled={!selectedNode || isRootSelected || isBusy}
             title={

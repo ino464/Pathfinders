@@ -17,7 +17,10 @@ export function MergeNotice() {
   }
 
   return (
-    <div role="alert" data-testid="merge-notice">
+    <div
+      role="alert"
+      className="notice notice--error"
+      data-testid="merge-notice">
       <p>
         Your guest work could not be moved into your account:{" "}
         {mergeError}
@@ -30,6 +33,7 @@ export function MergeNotice() {
       </button>
       <button
         type="button"
+        className="button--ghost"
         onClick={dismissMergeError}
         disabled={busy}>
         Dismiss

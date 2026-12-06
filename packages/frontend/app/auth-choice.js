@@ -4,8 +4,36 @@ import { useState } from "react";
 import { useAuth } from "./auth-provider";
 import { EmailForm } from "./email-form";
 
+function GoogleIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      width="18"
+      height="18"
+      viewBox="0 0 48 48">
+      <path
+        fill="#EA4335"
+        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+      />
+      <path
+        fill="#4285F4"
+        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+      />
+      <path
+        fill="#34A853"
+        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+      />
+    </svg>
+  );
+}
+
 export function AuthChoice({
-  title = "Get started",
+  initialMode = "sign-in",
   allowGuest = true,
   onCancel
 }) {
@@ -17,7 +45,7 @@ export function AuthChoice({
     signUpWithEmail,
     sendPasswordReset
   } = useAuth();
-  const [mode, setMode] = useState("choice");
+  const [mode, setMode] = useState(initialMode);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const isGuest = Boolean(user?.is_anonymous);
@@ -33,27 +61,29 @@ export function AuthChoice({
     }
   }
 
-  if (mode === "sign-in") {
+  function switchTo(nextMode) {
+    setError(null);
+    setMode(nextMode);
+  }
+
+  function switchButton(nextMode, label) {
     return (
-      <>
-        <EmailForm
-          title="Sign in"
-          submitLabel="Sign in"
-          onSubmit={({ email, password }) =>
-            signInWithEmail(email, password)
-          }
-          onCancel={() => setMode("choice")}
-        />
-        <button type="button" onClick={() => setMode("forgot")}>
-          Forgot password?
-        </button>
-      </>
+      <button
+        type="button"
+        className="link-button"
+        onClick={() => switchTo(nextMode)}>
+        {label}
+      </button>
     );
   }
 
+  let form;
+  let switchLine;
+
   if (mode === "forgot") {
-    return (
+    form = (
       <EmailForm
+        key="forgot"
         title="Reset your password"
         submitLabel="Send reset link"
         askPassword={false}
@@ -61,14 +91,13 @@ export function AuthChoice({
           await sendPasswordReset(email);
           return `If ${email} has an account, a link to choose a new password is on its way.`;
         }}
-        onCancel={() => setMode("sign-in")}
       />
     );
-  }
-
-  if (mode === "sign-up") {
-    return (
+    switchLine = switchButton("sign-in", "Back to sign in");
+  } else if (mode === "sign-up") {
+    form = (
       <EmailForm
+        key="sign-up"
         title="Create an account"
         submitLabel="Create account"
         newPassword
@@ -83,49 +112,83 @@ export function AuthChoice({
               : `Check ${email} for a link to confirm your account.`;
           }
         }}
-        onCancel={() => setMode("choice")}
       />
+    );
+    switchLine = (
+      <>
+        Already have an account?{" "}
+        {switchButton("sign-in", "Sign in")}
+      </>
+    );
+  } else {
+    form = (
+      <EmailForm
+        key="sign-in"
+        title="Sign in"
+        submitLabel="Sign in"
+        onSubmit={({ email, password }) =>
+          signInWithEmail(email, password)
+        }>
+        <button
+          type="button"
+          className="link-button email-form__forgot"
+          onClick={() => switchTo("forgot")}>
+          Forgot password?
+        </button>
+      </EmailForm>
+    );
+    switchLine = (
+      <>
+        New to Pathfinders?{" "}
+        {switchButton("sign-up", "Create an account")}
+      </>
     );
   }
 
   return (
-    <section data-testid="auth-choice">
-      <h2>{title}</h2>
-      <button
-        type="button"
-        onClick={() => run(signInWithGoogle)}
-        disabled={busy}>
-        Continue with Google
-      </button>
-      <button
-        type="button"
-        onClick={() => setMode("sign-in")}
-        disabled={busy}>
-        Sign in with email
-      </button>
-      <button
-        type="button"
-        onClick={() => setMode("sign-up")}
-        disabled={busy}>
-        Create an account
-      </button>
-      {allowGuest && (
-        <button
-          type="button"
-          onClick={() => run(continueAsGuest)}
-          disabled={busy}>
-          Continue as guest
-        </button>
+    <section className="auth-choice" data-testid="auth-choice">
+      {form}
+      {mode !== "forgot" && (
+        <>
+          <div className="auth-divider">
+            <span>or</span>
+          </div>
+          <div className="auth-choice__alternatives">
+            <button
+              type="button"
+              className="button--block"
+              onClick={() => run(signInWithGoogle)}
+              disabled={busy}>
+              <GoogleIcon />
+              Continue with Google
+            </button>
+            {allowGuest && (
+              <button
+                type="button"
+                className="button--ghost button--block"
+                onClick={() => run(continueAsGuest)}
+                disabled={busy}>
+                Continue as guest
+              </button>
+            )}
+          </div>
+        </>
       )}
+      {error && (
+        <p role="alert" className="form-alert">
+          {error}
+        </p>
+      )}
+      <p className="auth-choice__switch">{switchLine}</p>
       {onCancel && (
         <button
           type="button"
+          className="link-button auth-choice__cancel"
           onClick={onCancel}
           disabled={busy}>
-          Back
+          Cancel
         </button>
       )}
-      {error && <p role="alert">{error}</p>}
     </section>
   );
 }

@@ -9,9 +9,6 @@ let sessionUrl;
 async function signIn(page) {
   const { email, password } = testAccount();
   await page.goto("/login");
-  await page
-    .getByRole("button", { name: "Sign in with email" })
-    .click();
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page

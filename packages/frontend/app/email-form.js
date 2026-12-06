@@ -9,7 +9,7 @@ export function EmailForm({
   askPassword = true,
   newPassword = false,
   onSubmit,
-  onCancel
+  children
 }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -32,10 +32,10 @@ export function EmailForm({
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form className="email-form" onSubmit={handleSubmit}>
       <h2>{title}</h2>
       {askEmail && (
-        <label>
+        <label className="field">
           Email
           <input
             type="email"
@@ -47,7 +47,7 @@ export function EmailForm({
         </label>
       )}
       {askPassword && (
-        <label>
+        <label className="field">
           Password
           <input
             type="password"
@@ -61,19 +61,23 @@ export function EmailForm({
           />
         </label>
       )}
-      <button type="submit" disabled={busy}>
+      {children}
+      <button
+        type="submit"
+        className="button--primary button--block"
+        disabled={busy}>
         {submitLabel}
       </button>
-      {onCancel && (
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={busy}>
-          Back
-        </button>
+      {error && (
+        <p role="alert" className="form-alert">
+          {error}
+        </p>
       )}
-      {error && <p role="alert">{error}</p>}
-      {message && <p role="status">{message}</p>}
+      {message && (
+        <p role="status" className="form-status">
+          {message}
+        </p>
+      )}
     </form>
   );
 }

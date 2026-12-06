@@ -30,6 +30,56 @@ describe("ImportSessionForm", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  test("has one button, which opens the file picker", () => {
+    render(<ImportSessionForm action={vi.fn()} />);
+    const fileInput = screen.getByLabelText("Import a session");
+    const openPicker = vi
+      .spyOn(fileInput, "click")
+      .mockImplementation(() => {});
+
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Import" })
+    );
+
+    expect(openPicker).toHaveBeenCalledTimes(1);
+  });
+
+  test("imports a file as soon as it is chosen", async () => {
+    const action = vi.fn().mockResolvedValue(null);
+    render(<ImportSessionForm action={action} />);
+    const file = new File(["{}"], "session.json", {
+      type: "application/json"
+    });
+
+    fireEvent.change(
+      screen.getByLabelText("Import a session"),
+      {
+        target: { files: [file] }
+      }
+    );
+
+    await waitFor(() =>
+      expect(action).toHaveBeenCalledTimes(1)
+    );
+    expect(action.mock.calls[0][1]).toBeInstanceOf(FormData);
+  });
+
+  test("does nothing when the picker closes without a file", async () => {
+    const action = vi.fn().mockResolvedValue(null);
+    render(<ImportSessionForm action={action} />);
+
+    fireEvent.change(
+      screen.getByLabelText("Import a session"),
+      {
+        target: { files: [] }
+      }
+    );
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(action).not.toHaveBeenCalled();
+  });
+
   test("sends the form to the action", async () => {
     const action = vi.fn().mockResolvedValue(null);
     render(<ImportSessionForm action={action} />);

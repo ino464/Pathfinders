@@ -8,7 +8,7 @@ import { MergeNotice } from "./merge-notice";
 
 function GuestView({ user }) {
   return (
-    <div>
+    <div className="current-user">
       <p>
         You are using Pathfinders as a guest (
         <code data-testid="user-id">{user.id}</code>).
@@ -43,7 +43,7 @@ export function SignOutButton() {
 
 function AccountView({ user }) {
   return (
-    <div>
+    <div className="current-user">
       <p>
         Signed in as{" "}
         <span data-testid="user-email">{user.email}</span>

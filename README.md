@@ -272,11 +272,11 @@ project, so Docker is not needed.
    ```
 
 7. Open [http://localhost:3000](http://localhost:3000) in your
-   browser. Without a session you are sent to `/login`. Choose
-   Continue with Google, sign in or create an account with
-   email, or continue as a guest, and you land on the home page
-   at `/`. Enter an opening idea to start a session, or open a
-   saved one.
+   browser. Without a session you are sent to `/login`. Sign in
+   with your email and password, create an account, use Continue
+   with Google, or continue as a guest, and you land on the home
+   page at `/`. Enter an opening idea to start a session, or
+   open a saved one.
 
 Everything you create in development is stored in the hosted
 database, which you can browse in the dashboard's Table Editor.

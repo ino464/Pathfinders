@@ -203,7 +203,7 @@ describe("SessionGraph selection", () => {
       "Sushi"
     ]);
     expect(
-      screen.getByRole("button", { name: "Send" }).disabled
+      screen.getByRole("button", { name: "Expand" }).disabled
     ).toBe(false);
     for (const name of [
       "Flag as liked",
@@ -277,7 +277,7 @@ describe("SessionGraph selection", () => {
       "Ramen"
     ]);
     expect(
-      screen.getByRole("button", { name: "Send" }).disabled
+      screen.getByRole("button", { name: "Expand" }).disabled
     ).toBe(false);
 
     fireEvent.click(canvasNode("Dinner"), { shiftKey: true });
@@ -465,7 +465,7 @@ describe("SessionGraph selection", () => {
     clickIdea("Sushi", { metaKey: true });
     selectBrainstormMode();
     fireEvent.click(
-      screen.getByRole("button", { name: "Send" })
+      screen.getByRole("button", { name: "Expand" })
     );
 
     expect(await screen.findByText("Sushi tacos")).toBeTruthy();
@@ -477,7 +477,7 @@ describe("SessionGraph selection", () => {
   });
 
   // the canvas shows which ideas the model is working from, not
-  // only the Send button (#110)
+  // only the Expand button (#110)
   test("a running brainstorm marks its ideas on the canvas until it finishes", async () => {
     let finish;
     fake.requestBrainstorm = vi.fn(
@@ -491,7 +491,7 @@ describe("SessionGraph selection", () => {
     clickIdea("Tacos");
     selectBrainstormMode();
     fireEvent.click(
-      screen.getByRole("button", { name: "Send" })
+      screen.getByRole("button", { name: "Expand" })
     );
 
     const card = canvasNode("Tacos").firstChild;
@@ -526,7 +526,7 @@ describe("SessionGraph selection", () => {
     clickIdea("Tacos");
     selectBrainstormMode();
     fireEvent.click(
-      screen.getByRole("button", { name: "Send" })
+      screen.getByRole("button", { name: "Expand" })
     );
 
     expect((await screen.findByRole("alert")).textContent).toBe(
@@ -534,7 +534,7 @@ describe("SessionGraph selection", () => {
     );
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Send" }).disabled
+        screen.getByRole("button", { name: "Expand" }).disabled
       ).toBe(false)
     );
   });
@@ -549,7 +549,7 @@ describe("SessionGraph selection", () => {
     clickIdea("Tacos");
     selectBrainstormMode();
     fireEvent.click(
-      screen.getByRole("button", { name: "Send" })
+      screen.getByRole("button", { name: "Expand" })
     );
 
     const alert = await screen.findByRole("alert");
@@ -631,9 +631,12 @@ describe("SessionGraph empty canvas", () => {
       />
     );
 
-    expect(
-      screen.getByText("Only the starting idea so far.")
-    ).toBeTruthy();
+    const hint = screen.getByText(
+      "Only the starting idea so far."
+    ).parentElement;
+    expect(hint.textContent).toContain(
+      "Select it, then choose Brainstorm and press Expand"
+    );
     fireEvent.click(
       screen.getByRole("button", {
         name: "Select the starting idea"
@@ -649,6 +652,10 @@ describe("SessionGraph empty canvas", () => {
         name: "Select the starting idea"
       })
     ).toBeNull();
+    expect(
+      screen.getByText("Only the starting idea so far.")
+        .parentElement.textContent
+    ).toContain("Choose Brainstorm and press Expand");
   });
 
   test("a graph with branches shows no hint", () => {
@@ -673,7 +680,7 @@ describe("SessionGraph view", () => {
     clickIdea("Tacos");
     selectBrainstormMode();
     fireEvent.click(
-      screen.getByRole("button", { name: "Send" })
+      screen.getByRole("button", { name: "Expand" })
     );
 
     expect(await screen.findByText("Sushi tacos")).toBeTruthy();

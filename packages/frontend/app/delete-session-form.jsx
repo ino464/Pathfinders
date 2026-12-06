@@ -10,9 +10,16 @@ export function DeleteSessionForm({ id, title, action }) {
   }
 
   return (
-    <form action={action} onSubmit={confirmDelete}>
+    <form
+      action={action}
+      onSubmit={confirmDelete}
+      className="session-list__delete">
       <input type="hidden" name="id" value={id} />
-      <button type="submit">Delete</button>
+      <button
+        type="submit"
+        className="button--danger button--sm">
+        Delete
+      </button>
     </form>
   );
 }
