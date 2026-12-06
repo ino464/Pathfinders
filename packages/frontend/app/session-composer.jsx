@@ -5,11 +5,15 @@ import { useState } from "react";
 const MODES = {
   chat: {
     label: "Chat",
-    placeholder: "Ask about the selected ideas"
+    placeholder: "Ask about the selected ideas",
+    submitLabel: "Send",
+    pendingLabel: "Sending…"
   },
   brainstorm: {
     label: "Brainstorm",
-    placeholder: "Steer the next ideas (optional)"
+    placeholder: "Steer the next ideas (optional)",
+    submitLabel: "Expand",
+    pendingLabel: "Expanding…"
   }
 };
 
@@ -70,7 +74,9 @@ export function SessionComposer({
           isPending ||
           (mode === "chat" && message.trim() === "")
         }>
-        {isPending ? "Sending…" : "Send"}
+        {isPending
+          ? currentMode.pendingLabel
+          : currentMode.submitLabel}
       </button>
     </form>
   );

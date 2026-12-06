@@ -50,9 +50,46 @@ describe("SessionComposer", () => {
     const { onSubmit } = renderComposer({ mode: "brainstorm" });
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Send" })
+      screen.getByRole("button", { name: "Expand" })
     );
 
     expect(onSubmit).toHaveBeenCalledWith("");
+  });
+
+  test("names the button Expand in brainstorm mode and Send in chat", () => {
+    renderComposer({ mode: "brainstorm" });
+
+    expect(
+      screen.getByRole("button", { name: "Expand" })
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "Send" })
+    ).toBeNull();
+
+    cleanup();
+    renderComposer({ mode: "chat" });
+
+    expect(
+      screen.getByRole("button", { name: "Send" })
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "Expand" })
+    ).toBeNull();
+  });
+
+  test("shows what each mode is doing while it waits", () => {
+    renderComposer({ mode: "brainstorm", isPending: true });
+
+    expect(
+      screen.getByRole("button", { name: "Expanding…" })
+        .disabled
+    ).toBe(true);
+
+    cleanup();
+    renderComposer({ mode: "chat", isPending: true });
+
+    expect(
+      screen.getByRole("button", { name: "Sending…" }).disabled
+    ).toBe(true);
   });
 });

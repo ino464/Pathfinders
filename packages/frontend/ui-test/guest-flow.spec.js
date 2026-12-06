@@ -77,7 +77,7 @@ test("a guest's session and ideas survive a reload", async ({
     await page
       .getByRole("button", { name: "Brainstorm" })
       .click();
-    await page.getByRole("button", { name: "Send" }).click();
+    await page.getByRole("button", { name: "Expand" }).click();
     await expect(canvasIdeas(page)).toHaveCount(4, {
       timeout: 30_000
     });

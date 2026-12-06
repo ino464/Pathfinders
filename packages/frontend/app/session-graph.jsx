@@ -591,8 +591,8 @@ export function SessionGraph({ graph, sessionId, children }) {
             <p>
               <strong>Only the starting idea so far.</strong>{" "}
               {selectedIds.length > 0
-                ? "Choose Brainstorm and press Send to grow its first branches."
-                : "Select it, then choose Brainstorm and press Send to grow its first branches."}
+                ? "Choose Brainstorm and press Expand to grow its first branches."
+                : "Select it, then choose Brainstorm and press Expand to grow its first branches."}
             </p>
             {selectedIds.length === 0 && (
               <button
