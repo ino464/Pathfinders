@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Background,
+  BaseEdge,
   Controls,
+  getSmoothStepPath,
   Handle,
   MiniMap,
   Position,
@@ -18,7 +20,9 @@ import { highlightSelection } from "../lib/graph-highlight";
 import {
   estimateHeight,
   layoutGraph,
-  nodeLabel
+  nodeLabel,
+  roundedPath,
+  routePoints
 } from "../lib/graph-layout";
 import { MAX_SELECTED } from "../lib/node-selection";
 import { FLAGS, nextFlagStatus } from "../lib/node-status";
@@ -40,31 +44,113 @@ function toCanvasGraph(graph) {
     nodes: nodes.map((node) => ({ ...node, type: "session" })),
     edges: edges.map((edge) => ({
       ...edge,
-      type: "smoothstep",
+      type: "routed",
       animated: false
     }))
   };
 }
 
-//a liked or disliked node shows a stripe along its top, and a
-//pending node shows none (#91)
+// Draws an edge along the route layoutGraph gave it, so an edge
+// that skips a level runs between the cards of the skipped column
+// instead of behind them, and each parent has its own line into a
+// shared child (#110). The ends follow the card handles. An edge
+// with no route is drawn as a step edge, as before.
+function RoutedEdge({
+  id,
+  data,
+  sourceX,
+  sourceY,
+  targetX,
+  targetY,
+  sourcePosition,
+  targetPosition,
+  markerEnd,
+  style
+}) {
+  const path = data?.route
+    ? roundedPath(
+        routePoints(
+          data.route,
+          sourceX,
+          sourceY,
+          targetX,
+          targetY
+        )
+      )
+    : getSmoothStepPath({
+        sourceX,
+        sourceY,
+        targetX,
+        targetY,
+        sourcePosition,
+        targetPosition
+      })[0];
+  return (
+    <BaseEdge
+      id={id}
+      path={path}
+      markerEnd={markerEnd}
+      style={style}
+    />
+  );
+}
+
+const edgeTypes = { routed: RoutedEdge };
+
+// One selected idea gets a blue ring. With two or more selected,
+// each gets a purple ring and a numbered badge on its top-left
+// corner, so a multi-node selection reads differently from a
+// single one (#94, #110).
+function selectionClass(data, selected) {
+  if (!selected) return "";
+  return data.selectionSize > 1
+    ? " is-multi-selected"
+    : " is-selected";
+}
+
+// The card shows the idea's title as its main text (#90). A liked
+// or disliked idea gets a tinted card, a coloured left edge and a
+// labelled flag on its top edge; a pending idea shows none (#91,
+// #110). The flag sits over the border, so it does not change the
+// card's height and the layout estimate still holds. While the
+// model works from an idea, its card pulses and a label on its
+// bottom edge says what is running.
 function SessionNode({ data, selected }) {
   const flag = FLAGS[data.status];
+  const statusClass = flag
+    ? ` session-node--${data.status}`
+    : "";
+  const isMulti = selected && data.selectionSize > 1;
+  const pendingClass = data.pendingLabel ? " is-pending" : "";
   return (
     <div
-      className={`session-node${selected ? " is-selected" : ""}`}>
+      className={`session-node${statusClass}${selectionClass(data, selected)}${pendingClass}`}>
       <Handle type="target" position={Position.Left} />
+      {isMulti && (
+        <span
+          className="session-node__order"
+          role="img"
+          aria-label={`Selected ${data.selectionOrder} of ${data.selectionSize}`}>
+          <span aria-hidden="true">{data.selectionOrder}</span>
+        </span>
+      )}
       {flag && (
         <span
-          className={`session-node__stripe session-node__stripe--${data.status}`}
+          className={`session-node__flag session-node__flag--${data.status}`}
           role="img"
           aria-label={flag}
-          title={flag}
-        />
+          title={flag}>
+          <span aria-hidden="true">⚑ {flag}</span>
+        </span>
       )}
       <span className="session-node__label">
         {nodeLabel(data)}
       </span>
+      {data.pendingLabel && (
+        <span className="session-node__pending">
+          {data.pendingLabel}
+        </span>
+      )}
       <Handle type="source" position={Position.Right} />
     </div>
   );
@@ -72,9 +158,18 @@ function SessionNode({ data, selected }) {
 
 const nodeTypes = { session: SessionNode };
 
-const FIT_VIEW_OPTIONS = { padding: 0.25 };
+// A fit never zooms out so far that card text drops below about
+// 10px, or zooms a small graph in past life size. A graph too big
+// for that is centred, and the rest is a pan away (#110).
+const FIT_VIEW_OPTIONS = {
+  padding: 0.1,
+  minZoom: 0.7,
+  maxZoom: 1.1
+};
 
-export function SessionGraph({ graph, sessionId }) {
+// children go at the bottom of the side panel, under the
+// selection tools, so the page can add its own panels there
+export function SessionGraph({ graph, sessionId, children }) {
   const canvasGraph = useMemo(
     () => toCanvasGraph(graph),
     [graph]
@@ -86,9 +181,12 @@ export function SessionGraph({ graph, sessionId }) {
     canvasGraph.edges
   );
   const flowRef = useRef(null);
-  const [fitRequest, setFitRequest] = useState(0);
+  const [fitRequest, setFitRequest] = useState(null);
   const [isExpanding, setIsExpanding] = useState(false);
   const [isChatting, setIsChatting] = useState(false);
+  // the ideas the model is working from, and what it is doing,
+  // so their cards can show it while the request runs (#110)
+  const [pendingWork, setPendingWork] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const [composerMode, setComposerMode] = useState("chat");
   const [chatTurns, setChatTurns] = useState([]);
@@ -110,6 +208,9 @@ export function SessionGraph({ graph, sessionId }) {
   // The starting idea has no parent. Deleting it would delete
   // every idea and leave nothing to select, so Delete branch is
   // off for it. Deleting the session removes it instead.
+  // A session that holds only its starting idea gets a hint on
+  // the canvas that says how to grow the first branches (#110)
+  const onlyRoot = nodes.length === 1 ? nodes[0] : null;
   const isRootSelected =
     selectedNode !== null &&
     !edges.some((edge) => edge.target === selectedNode.id);
@@ -128,12 +229,21 @@ export function SessionGraph({ graph, sessionId }) {
       nodes.map((node) => ({
         ...node,
         selected: selectedIds.includes(node.id),
+        // the card numbers itself in a multi-node selection
+        data: {
+          ...node.data,
+          selectionOrder: selectedIds.indexOf(node.id) + 1,
+          selectionSize: selectedIds.length,
+          pendingLabel: pendingWork?.ids.includes(node.id)
+            ? pendingWork.label
+            : null
+        },
         className:
           highlight && !highlight.nodeIds.has(node.id)
             ? "is-faded"
             : undefined
       })),
-    [nodes, selectedIds, highlight]
+    [nodes, selectedIds, highlight, pendingWork]
   );
 
   // Highlighted edges come last, so React Flow draws them above
@@ -191,22 +301,28 @@ export function SessionGraph({ graph, sessionId }) {
     );
   }
 
-  // New ideas can land outside the view, so the view fits the
-  // whole graph again after ideas are added (#124). The fit runs
+  // New ideas can land outside the view, so the view fits them
+  // and the ideas they came from after they are added (#124,
+  // #110). Fitting the whole graph would shrink a large one until
+  // its text is unreadable. The fit runs
   // after React commits the new nodes: called earlier, React Flow
   // can fit the old graph. React Flow then waits until it has
   // measured the new nodes. A like, an edit or a selection change
   // does not move the view.
   useEffect(() => {
-    if (fitRequest === 0) return;
+    if (fitRequest === null) return;
     flowRef.current?.fitView({
       ...FIT_VIEW_OPTIONS,
+      nodes: fitRequest.ids.map((id) => ({ id })),
       duration: 300
     });
   }, [fitRequest]);
 
-  function fitNewIdeas() {
-    setFitRequest((count) => count + 1);
+  // a new object each time, so the same ids still trigger a fit
+  function fitNewIdeas(addedNodes, parentIds) {
+    setFitRequest({
+      ids: [...parentIds, ...addedNodes.map((node) => node.id)]
+    });
   }
 
   // Creates new ideas from the one to four selected nodes. With
@@ -217,6 +333,10 @@ export function SessionGraph({ graph, sessionId }) {
     if (selectedNodes.length === 0 || isBusy) return;
 
     setIsExpanding(true);
+    setPendingWork({
+      ids: selectedNodes.map((node) => node.id),
+      label: "Brainstorming…"
+    });
     setError(null);
     try {
       const expansion = await requestBrainstorm(
@@ -230,11 +350,15 @@ export function SessionGraph({ graph, sessionId }) {
       });
       setNodes(nextGraph.nodes);
       setEdges(nextGraph.edges);
-      fitNewIdeas();
+      fitNewIdeas(
+        expansion.nodes,
+        selectedNodes.map((node) => node.id)
+      );
     } catch (err) {
       setError(err.message ?? "The expansion failed.");
     } finally {
       setIsExpanding(false);
+      setPendingWork(null);
     }
   }
 
@@ -249,6 +373,10 @@ export function SessionGraph({ graph, sessionId }) {
 
     const userTurn = { role: "user", content: message.trim() };
     setIsChatting(true);
+    setPendingWork({
+      ids: selectedNodes.map((node) => node.id),
+      label: "Thinking…"
+    });
     setChatError(null);
     setChatTurns((currentTurns) => [...currentTurns, userTurn]);
     try {
@@ -266,6 +394,7 @@ export function SessionGraph({ graph, sessionId }) {
       setChatError(err.message ?? "The chat reply failed.");
     } finally {
       setIsChatting(false);
+      setPendingWork(null);
     }
   }
 
@@ -400,7 +529,7 @@ export function SessionGraph({ graph, sessionId }) {
       });
       setNodes(nextGraph.nodes);
       setEdges(nextGraph.edges);
-      fitNewIdeas();
+      fitNewIdeas(addition.nodes, [selectedNode.id]);
       setChildText("");
     } catch (err) {
       setError(err.message ?? "The child could not be added.");
@@ -448,127 +577,32 @@ export function SessionGraph({ graph, sessionId }) {
     }
   }
 
+  // The canvas fills the space on the left and the tools sit in a
+  // panel on the right, so nothing is pushed below the fold (#110)
   return (
-    <section aria-label="Session graph">
+    <section
+      aria-label="Session graph"
+      className="session-workspace">
       <div
-        className="session-graph__selection"
-        aria-live="polite">
-        {/* each selected idea has its own line, so a long idea
-            does not push the other one out of view */}
-        <div className="session-graph__selected">
-          {selectedNodes.length > 0 ? (
-            <>
-              <p>
-                {selectedNodes.length > 1
-                  ? "Selected ideas:"
-                  : "Selected idea:"}
-              </p>
-              <ul>
-                {selectedNodes.map((node) => (
-                  <li key={node.id} title={node.data.content}>
-                    <strong>{node.data.content}</strong>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : (
+        className="session-graph"
+        aria-busy={pendingWork !== null}>
+        {onlyRoot && !pendingWork && !error && (
+          <div className="session-graph__empty">
             <p>
-              Select an idea to expand it. Shift-click up to{" "}
-              {MAX_SELECTED - 1} more ideas to combine them.
+              <strong>Only the starting idea so far.</strong>{" "}
+              {selectedIds.length > 0
+                ? "Choose Brainstorm and press Send to grow its first branches."
+                : "Select it, then choose Brainstorm and press Send to grow its first branches."}
             </p>
-          )}
-        </div>
-        <SessionComposer
-          mode={composerMode}
-          onModeChange={changeComposerMode}
-          onSubmit={sendComposer}
-          isPending={isExpanding || isChatting}
-          disabled={selectedNodes.length === 0 || isSaving}
-        />
-        {composerMode === "chat" && (
-          <ChatPanel
-            turns={chatTurns}
-            isPending={isChatting}
-            error={chatError}
-          />
+            {selectedIds.length === 0 && (
+              <button
+                type="button"
+                onClick={() => clickNode(onlyRoot.id, false)}>
+                Select the starting idea
+              </button>
+            )}
+          </div>
         )}
-        <fieldset className="session-graph__markers">
-          <legend>Markers</legend>
-          {Object.entries(FLAGS).map(([status, flag]) => (
-            <button
-              key={status}
-              type="button"
-              className={`flag-toggle flag-toggle--${status}`}
-              aria-label={`Flag as ${flag.toLowerCase()}`}
-              aria-pressed={
-                selectedNode?.data.status === status
-              }
-              title={flag}
-              onClick={() =>
-                saveStatus(
-                  nextFlagStatus(
-                    selectedNode.data.status,
-                    status
-                  )
-                )
-              }
-              disabled={!selectedNode || isBusy}>
-              ⚑
-            </button>
-          ))}
-        </fieldset>
-        <form onSubmit={editSelectedNode}>
-          <label>
-            Edit idea
-            <input
-              value={nodeText}
-              onChange={(event) =>
-                setNodeText(event.target.value)
-              }
-              disabled={!selectedNode || isBusy}
-              maxLength={500}
-              required
-            />
-          </label>
-          <button
-            type="submit"
-            disabled={!selectedNode || isBusy}>
-            Save text
-          </button>
-        </form>
-        <form onSubmit={addManualChild}>
-          <label>
-            Add child
-            <input
-              value={childText}
-              onChange={(event) =>
-                setChildText(event.target.value)
-              }
-              disabled={!selectedNode || isBusy}
-              maxLength={500}
-              required
-            />
-          </label>
-          <button
-            type="submit"
-            disabled={!selectedNode || isBusy}>
-            Add child
-          </button>
-        </form>
-        <button
-          type="button"
-          onClick={pruneSelectedNode}
-          disabled={!selectedNode || isRootSelected || isBusy}
-          title={
-            isRootSelected
-              ? "The starting idea stays. Delete the session from the home page instead."
-              : undefined
-          }>
-          Delete branch
-        </button>
-        {error && <p role="alert">{error}</p>}
-      </div>
-      <div className="session-graph">
         {/* the selection hook owns selection, so React Flow's
             own click, Shift-drag box and Backspace removal are
             off */}
@@ -576,6 +610,7 @@ export function SessionGraph({ graph, sessionId }) {
           nodes={canvasNodes}
           edges={canvasEdges}
           nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           onNodeClick={selectNode}
@@ -595,6 +630,142 @@ export function SessionGraph({ graph, sessionId }) {
           <Controls />
           <MiniMap zoomable pannable />
         </ReactFlow>
+        {/* An error floats over the top of the canvas, so
+            the panel and the canvas do not move when it appears
+            or goes (#110) */}
+        {error && (
+          <div className="session-graph__toast">
+            <p role="alert">{error}</p>
+            <button
+              type="button"
+              aria-label="Dismiss error"
+              onClick={() => setError(null)}>
+              ×
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="session-panel">
+        <div
+          className="session-graph__selection"
+          aria-live="polite">
+          {/* each selected idea has its own line, so a long idea
+            does not push the other one out of view */}
+          <div
+            className={`session-graph__selected${selectedNodes.length > 1 ? " session-graph__selected--multi" : ""}`}>
+            {selectedNodes.length > 0 ? (
+              <>
+                <p>
+                  {selectedNodes.length > 1
+                    ? "Selected ideas:"
+                    : "Selected idea:"}
+                </p>
+                <ul>
+                  {selectedNodes.map((node) => (
+                    <li key={node.id} title={node.data.content}>
+                      <strong>{node.data.content}</strong>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p>
+                Select an idea to expand it. Shift-click up to{" "}
+                {MAX_SELECTED - 1} more ideas to combine them.
+              </p>
+            )}
+          </div>
+          <SessionComposer
+            mode={composerMode}
+            onModeChange={changeComposerMode}
+            onSubmit={sendComposer}
+            isPending={isExpanding || isChatting}
+            disabled={selectedNodes.length === 0 || isSaving}
+          />
+          {composerMode === "chat" && (
+            <ChatPanel
+              turns={chatTurns}
+              isPending={isChatting}
+              error={chatError}
+              hasSelection={selectedNodes.length > 0}
+            />
+          )}
+          <fieldset className="session-graph__markers">
+            <legend>Markers</legend>
+            {Object.entries(FLAGS).map(([status, flag]) => (
+              <button
+                key={status}
+                type="button"
+                className={`flag-toggle flag-toggle--${status}`}
+                aria-label={`Flag as ${flag.toLowerCase()}`}
+                aria-pressed={
+                  selectedNode?.data.status === status
+                }
+                title={flag}
+                onClick={() =>
+                  saveStatus(
+                    nextFlagStatus(
+                      selectedNode.data.status,
+                      status
+                    )
+                  )
+                }
+                disabled={!selectedNode || isBusy}>
+                ⚑
+              </button>
+            ))}
+          </fieldset>
+          <form onSubmit={editSelectedNode}>
+            <label>
+              Edit idea
+              <input
+                value={nodeText}
+                onChange={(event) =>
+                  setNodeText(event.target.value)
+                }
+                disabled={!selectedNode || isBusy}
+                maxLength={500}
+                required
+              />
+            </label>
+            <button
+              type="submit"
+              disabled={!selectedNode || isBusy}>
+              Save text
+            </button>
+          </form>
+          <form onSubmit={addManualChild}>
+            <label>
+              Add child
+              <input
+                value={childText}
+                onChange={(event) =>
+                  setChildText(event.target.value)
+                }
+                disabled={!selectedNode || isBusy}
+                maxLength={500}
+                required
+              />
+            </label>
+            <button
+              type="submit"
+              disabled={!selectedNode || isBusy}>
+              Add child
+            </button>
+          </form>
+          <button
+            type="button"
+            onClick={pruneSelectedNode}
+            disabled={!selectedNode || isRootSelected || isBusy}
+            title={
+              isRootSelected
+                ? "The starting idea stays. Delete the session from the home page instead."
+                : undefined
+            }>
+            Delete branch
+          </button>
+        </div>
+        {children}
       </div>
     </section>
   );

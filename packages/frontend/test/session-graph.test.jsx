@@ -218,6 +218,39 @@ describe("SessionGraph selection", () => {
     }
   });
 
+  // one selected idea and a multi-node selection look different
+  // (#110)
+  test("a multi-node selection numbers its cards, and a single selection does not", () => {
+    renderGraph();
+
+    clickIdea("Tacos");
+    expect(canvasNode("Tacos").firstChild.className).toContain(
+      "is-selected"
+    );
+    expect(
+      document.querySelector(".session-node__order")
+    ).toBeNull();
+
+    clickIdea("Sushi", { shiftKey: true });
+    for (const idea of ["Tacos", "Sushi"]) {
+      const card = canvasNode(idea).firstChild;
+      expect(card.className).toContain("is-multi-selected");
+      expect(card.className).not.toContain("is-selected");
+    }
+    // the card's role makes its badge presentational, so the
+    // badge is found by its label
+    expect(
+      canvasNode("Tacos").querySelector(
+        '[aria-label="Selected 1 of 2"]'
+      )
+    ).toBeTruthy();
+    expect(
+      canvasNode("Sushi").querySelector(
+        '[aria-label="Selected 2 of 2"]'
+      )
+    ).toBeTruthy();
+  });
+
   // up to four ideas can be combined (#114)
   test("four selected ideas can brainstorm, and a fifth Shift-click replaces them", () => {
     render(
@@ -274,7 +307,7 @@ describe("SessionGraph selection", () => {
     await waitFor(() =>
       expect(
         canvasNode("Tacos").querySelector(
-          ".session-node__stripe--accepted"
+          ".session-node__flag--accepted"
         )
       ).toBeTruthy()
     );
@@ -443,6 +476,47 @@ describe("SessionGraph selection", () => {
     );
   });
 
+  // the canvas shows which ideas the model is working from, not
+  // only the Send button (#110)
+  test("a running brainstorm marks its ideas on the canvas until it finishes", async () => {
+    let finish;
+    fake.requestBrainstorm = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        })
+    );
+    renderGraph();
+
+    clickIdea("Tacos");
+    selectBrainstormMode();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Send" })
+    );
+
+    const card = canvasNode("Tacos").firstChild;
+    expect(card.className).toContain("is-pending");
+    expect(card.textContent).toContain("Brainstorming…");
+    expect(
+      canvasNode("Sushi").firstChild.className
+    ).not.toContain("is-pending");
+    expect(
+      document
+        .querySelector(".session-graph")
+        .getAttribute("aria-busy")
+    ).toBe("true");
+
+    finish({ nodes: [], edges: [] });
+    await waitFor(() =>
+      expect(
+        canvasNode("Tacos").firstChild.className
+      ).not.toContain("is-pending")
+    );
+    expect(
+      document.querySelector(".session-node__pending")
+    ).toBeNull();
+  });
+
   test("a refused brainstorm shows the server message", async () => {
     fake.requestBrainstorm = vi.fn(async () => {
       throw new Error("Node not found in this session.");
@@ -463,6 +537,29 @@ describe("SessionGraph selection", () => {
         screen.getByRole("button", { name: "Send" }).disabled
       ).toBe(false)
     );
+  });
+
+  // the error floats over the canvas and can be dismissed (#110)
+  test("a brainstorm error sits on the canvas and can be dismissed", async () => {
+    fake.requestBrainstorm = vi.fn(async () => {
+      throw new Error("The model request failed.");
+    });
+    renderGraph();
+
+    clickIdea("Tacos");
+    selectBrainstormMode();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Send" })
+    );
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.closest(".session-graph")).toBeTruthy();
+    expect(alert.closest(".session-panel")).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Dismiss error" })
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   test("a chat turn sends the selected node and leaves the canvas unchanged", async () => {
@@ -496,6 +593,72 @@ describe("SessionGraph selection", () => {
 
 // new ideas can land outside the view, so the view fits the
 // graph after ideas are added, and only then (#124)
+// a session with only its starting idea says how to grow it
+// (#110)
+// the canvas and the side panel sit side by side, and the page's
+// own panels go at the bottom of the side panel (#110)
+describe("SessionGraph layout", () => {
+  test("puts the page's panels under the tools in the side panel", () => {
+    render(
+      <SessionGraph graph={GRAPH} sessionId="session-1">
+        <section aria-label="Preferences">Preferences</section>
+      </SessionGraph>
+    );
+
+    const panel = document.querySelector(".session-panel");
+    expect(
+      screen
+        .getByRole("region", { name: "Preferences" })
+        .closest(".session-panel")
+    ).toBe(panel);
+    expect(panel.lastElementChild.textContent).toBe(
+      "Preferences"
+    );
+    expect(
+      document.querySelector(
+        ".session-workspace > .session-graph"
+      )
+    ).toBeTruthy();
+  });
+});
+
+describe("SessionGraph empty canvas", () => {
+  test("a lone starting idea shows a hint that can select it", () => {
+    render(
+      <SessionGraph
+        graph={{ nodes: [node("root", "Dinner")], edges: [] }}
+        sessionId="session-1"
+      />
+    );
+
+    expect(
+      screen.getByText("Only the starting idea so far.")
+    ).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Select the starting idea"
+      })
+    );
+
+    expect(selectionLines()).toEqual([
+      "Selected idea:",
+      "Dinner"
+    ]);
+    expect(
+      screen.queryByRole("button", {
+        name: "Select the starting idea"
+      })
+    ).toBeNull();
+  });
+
+  test("a graph with branches shows no hint", () => {
+    renderGraph();
+    expect(
+      screen.queryByText("Only the starting idea so far.")
+    ).toBeNull();
+  });
+});
+
 describe("SessionGraph view", () => {
   beforeEach(() => {
     fake.requestBrainstorm = vi.fn(async () => ({
