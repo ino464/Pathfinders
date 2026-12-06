@@ -23,6 +23,7 @@
 
 | Last Date Changed | Who           | What Was Changed                                                                                                                                                                                                                                                               |
 | ----------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-06        | Ethan Ikenaga | Added chat as US-13 and FR-13 with its endpoint and table, filled in US-06, marked US-12 implemented, listed import as implemented, and replaced the line-number links in the section 8 matrix with function names (#107).                                                     |
 | 2026-11-12        | Ethan Ikenaga | Amended the SRD to match the implementation (#76): fixed the section 3 table, updated requirements for like/dislike flags, soft delete, and session rename, wrote sections 4.2, 5, and 7, listed export as implemented, and filled in the traceability matrix with real files. |
 | 2026-10-13        | Ethan Ikenaga | Replaced template workout requirements in section 3 with functional requirements traced to US-01 to US-12; rebuilt the section 8 traceability matrix; changed MySQL to Postgres in 5.2.                                                                                        |
 | 2026-09-25        | Ethan Ikenaga | Drafted the SRD and entered user stories US-01 to US-12.                                                                                                                                                                                                                       |
@@ -133,6 +134,7 @@ User stories follow this format:
 | US-10 | Jonah  | As a brainstormer/user, I want to be able to export my brainstorm graph so I can share it with other collaborators for later use.                                                 |        3 |
 | US-11 | Tyler  | As a teammate of a brainstormer, I want to be able to see and import someone else’s brainstorm graph through some export function in order to be sure we’re on the same page.     |        3 |
 | US-12 | Tyler  | As a brainstormer, I want to be able to select two or more nodes and merge them so I can see a combination of my ideas.                                                           |        4 |
+| US-13 | Ethan  | As a brainstormer/user, I want to chat about the ideas I have selected so that I can think an idea through without adding anything to my graph.                                   |        2 |
 
 ### 2.2 Admin Features
 
@@ -161,6 +163,7 @@ traces to (see [2.1](#21-user-features)).
 | FR-10 | The system shall allow users to export a brainstorm graph so it can be shared.                                 | [US-10](#21-user-features) |
 | FR-11 | The system shall allow users to import a brainstorm graph that another user exported.                          | [US-11](#21-user-features) |
 | FR-12 | The system shall allow users to select two to four nodes and generate ideas that combine them.                 | [US-12](#21-user-features) |
+| FR-13 | The system shall let users chat about one to four selected nodes and answer in plain text.                     | [US-13](#21-user-features) |
 
 ---
 
@@ -205,6 +208,7 @@ Groq provides the language model used for idea generation.
 | Method | URL                      | Description                                                                                                                                                                            |
 | ------ | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | POST   | `/api/expand`            | Generates ideas from one to four selected nodes (`nodeIds`). With more than one, each new idea has all of them as parents. Returns the new `{ nodes, edges }`. Needs a signed-in user. |
+| POST   | `/api/chat`              | Answers a message about one to four selected nodes (`nodeIds`) in plain text. Also takes `sessionId`, `message` and `history`. Returns `{ reply }`. Needs a signed-in user.            |
 | GET    | `/sessions/[id]/export`  | Downloads a session as a JSON file. Format: `docs/session-export-format.md`.                                                                                                           |
 | GET    | `/auth/callback`         | Finishes sign-in after an email link or Google redirect.                                                                                                                               |
 | POST   | `/api/auth/merge/start`  | Starts moving a guest's sessions into an account.                                                                                                                                      |
@@ -223,10 +227,23 @@ Groq provides the language model used for idea generation.
 | `504`  | The model did not answer in time.                                                                                                              |
 | `500`  | Any other error.                                                                                                                               |
 
+`POST /api/chat` answers:
+
+| Status | When                                                                                                          |
+| ------ | ------------------------------------------------------------------------------------------------------------- |
+| `200`  | The reply is in `{ reply }`.                                                                                  |
+| `400`  | The body is not JSON, an id is not a UUID, `nodeIds` is not 1 to 4 ids, or the message or history is invalid. |
+| `401`  | Nobody is signed in.                                                                                          |
+| `404`  | A node is not in the session or is deleted.                                                                   |
+| `429`  | The user sent 30 chat messages in the last hour.                                                              |
+| `502`  | The model request failed or its reply was empty.                                                              |
+| `504`  | The model did not answer in time.                                                                             |
+| `500`  | Any other error.                                                                                              |
+
 ### 5.2 Database Schema
 
 The database is PostgreSQL, hosted through Supabase. Users are
-Supabase's `auth.users`. We define four tables:
+Supabase's `auth.users`. We define five tables:
 
 - **sessions**: one brainstorm. Columns: `id`, `user_id`,
   `title`, `root_node_id`, `created_at`, `updated_at`,
@@ -240,6 +257,9 @@ Supabase's `auth.users`. We define four tables:
   have more than one parent.
 - **preferences**: a standing instruction for a session.
   Columns: `id`, `session_id`, `content`, `created_at`.
+- **chat_turns**: one chat message a user sent. It stores no
+  text, only a count for the hourly limit. Columns: `id`,
+  `user_id`, `session_id`, `created_at`.
 
 Every table has row-level security. A database function,
 `add_children_to_parents`, writes the children of one or more
@@ -272,6 +292,8 @@ List the data that will be stored persistently in the database.
   are not used yet.
 - Edges: which node each node came from.
 - Preferences: the text of each preference and its session.
+- Chat turns: who sent a chat message and when, with no text.
+  Chat replies and history are not stored.
 
 Deleted sessions and nodes are marked, not removed.
 
@@ -281,18 +303,19 @@ Deleted sessions and nodes are marked, not removed.
 
 | User Story | Requirement          | Main Code                                                                            | Status      |
 | ---------- | -------------------- | ------------------------------------------------------------------------------------ | ----------- |
-| US-01      | FR-01 (Expand)       | [expand.js:136](../packages/frontend/lib/expand.js#L136)                             | Implemented |
+| US-01      | FR-01 (Expand)       | [expandNode](../packages/frontend/lib/expand.js)                                     | Implemented |
 | US-02      | FR-02 (Add/edit)     | [node-actions.js:45](../packages/frontend/app/sessions/%5Bid%5D/node-actions.js#L45) | Implemented |
-| US-03      | FR-03 (Sessions)     | [session-graph.jsx:65](../packages/frontend/app/session-graph.jsx#L65)               | Implemented |
-| US-04      | FR-04 (Sign in)      | [auth-provider.js:49](../packages/frontend/app/auth-provider.js#L49)                 | Implemented |
+| US-03      | FR-03 (Sessions)     | [SessionGraph](../packages/frontend/app/session-graph.jsx)                           | Implemented |
+| US-04      | FR-04 (Sign in)      | [AuthProvider](../packages/frontend/app/auth-provider.js)                            | Implemented |
 | US-05      | FR-05 (Like/dislike) | [node-actions.js:62](../packages/frontend/app/sessions/%5Bid%5D/node-actions.js#L62) | Implemented |
-| US-06      | FR-06 (Return)       | [TODO]                                                                               | [TODO]      |
-| US-07      | FR-07 (Delete)       | [graph-data.js:438](../packages/frontend/lib/graph-data.js#L438)                     | Implemented |
-| US-08      | FR-08 (Preferences)  | [actions.js:65](../packages/frontend/app/sessions/actions.js#L65)                    | Implemented |
-| US-09      | FR-09 (Rename)       | [actions.js:44](../packages/frontend/app/sessions/actions.js#L44)                    | Implemented |
+| US-06      | FR-06 (Return)       | [useNodeSelection](../packages/frontend/app/use-node-selection.js)                   | Implemented |
+| US-07      | FR-07 (Delete)       | [deleteSubtree](../packages/frontend/lib/graph-data.js)                              | Implemented |
+| US-08      | FR-08 (Preferences)  | [addPreferenceAction](../packages/frontend/app/sessions/actions.js)                  | Implemented |
+| US-09      | FR-09 (Rename)       | [renameSessionAction](../packages/frontend/app/sessions/actions.js)                  | Implemented |
 | US-10      | FR-10 (Export)       | [session-export.js:29](../packages/frontend/lib/session-export.js#L29)               | Implemented |
 | US-11      | FR-11 (Import)       | [graph-data.js:501](../packages/frontend/lib/graph-data.js#L501)                     | Implemented |
-| US-12      | FR-12 (Merge nodes)  | Not started                                                                          | Planned     |
+| US-12      | FR-12 (Merge nodes)  | [multiNodeInstruction](../packages/frontend/lib/expand.js)                           | Implemented |
+| US-13      | FR-13 (Chat)         | [chatAboutNodes](../packages/frontend/lib/chat.js)                                   | Implemented |
 
 ---
 
@@ -312,6 +335,13 @@ Deleted sessions and nodes are marked, not removed.
 
 ## 10. AI Usage & Disclosure (Mandatory)
 
-- **Model(s) Used:** [Example: GPT-4o, Claude 3.5]
-- **Prompts Used During Coding:** [Describe prompts or link to a
-  record of them.]
+- **Model(s) Used:** Claude Sonnet 5.5, Codex
+- **Prompts Used During Coding:** In our project, AI has been
+  helpful in many aspects, including issue generation, code
+  explanations, and help with writing many of the test cases for
+  our code. Examples include:
+  - "help me brainstorm for issue 4, how would i complete this"
+  - "help me draft an issue for exporting a user session"
+  - "why did you make this decision in drafting an issue"
+  - "help me generate test cases for these functions
+    implemented"
