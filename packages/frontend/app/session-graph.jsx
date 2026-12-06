@@ -74,7 +74,9 @@ const nodeTypes = { session: SessionNode };
 
 const FIT_VIEW_OPTIONS = { padding: 0.25 };
 
-export function SessionGraph({ graph, sessionId }) {
+// children go at the bottom of the side panel, under the
+// selection tools, so the page can add its own panels there
+export function SessionGraph({ graph, sessionId, children }) {
   const canvasGraph = useMemo(
     () => toCanvasGraph(graph),
     [graph]
@@ -448,126 +450,12 @@ export function SessionGraph({ graph, sessionId }) {
     }
   }
 
+  // The canvas fills the space on the left and the tools sit in a
+  // panel on the right, so nothing is pushed below the fold (#110)
   return (
-    <section aria-label="Session graph">
-      <div
-        className="session-graph__selection"
-        aria-live="polite">
-        {/* each selected idea has its own line, so a long idea
-            does not push the other one out of view */}
-        <div className="session-graph__selected">
-          {selectedNodes.length > 0 ? (
-            <>
-              <p>
-                {selectedNodes.length > 1
-                  ? "Selected ideas:"
-                  : "Selected idea:"}
-              </p>
-              <ul>
-                {selectedNodes.map((node) => (
-                  <li key={node.id} title={node.data.content}>
-                    <strong>{node.data.content}</strong>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : (
-            <p>
-              Select an idea to expand it. Shift-click up to{" "}
-              {MAX_SELECTED - 1} more ideas to combine them.
-            </p>
-          )}
-        </div>
-        <SessionComposer
-          mode={composerMode}
-          onModeChange={changeComposerMode}
-          onSubmit={sendComposer}
-          isPending={isExpanding || isChatting}
-          disabled={selectedNodes.length === 0 || isSaving}
-        />
-        {composerMode === "chat" && (
-          <ChatPanel
-            turns={chatTurns}
-            isPending={isChatting}
-            error={chatError}
-          />
-        )}
-        <fieldset className="session-graph__markers">
-          <legend>Markers</legend>
-          {Object.entries(FLAGS).map(([status, flag]) => (
-            <button
-              key={status}
-              type="button"
-              className={`flag-toggle flag-toggle--${status}`}
-              aria-label={`Flag as ${flag.toLowerCase()}`}
-              aria-pressed={
-                selectedNode?.data.status === status
-              }
-              title={flag}
-              onClick={() =>
-                saveStatus(
-                  nextFlagStatus(
-                    selectedNode.data.status,
-                    status
-                  )
-                )
-              }
-              disabled={!selectedNode || isBusy}>
-              ⚑
-            </button>
-          ))}
-        </fieldset>
-        <form onSubmit={editSelectedNode}>
-          <label>
-            Edit idea
-            <input
-              value={nodeText}
-              onChange={(event) =>
-                setNodeText(event.target.value)
-              }
-              disabled={!selectedNode || isBusy}
-              maxLength={500}
-              required
-            />
-          </label>
-          <button
-            type="submit"
-            disabled={!selectedNode || isBusy}>
-            Save text
-          </button>
-        </form>
-        <form onSubmit={addManualChild}>
-          <label>
-            Add child
-            <input
-              value={childText}
-              onChange={(event) =>
-                setChildText(event.target.value)
-              }
-              disabled={!selectedNode || isBusy}
-              maxLength={500}
-              required
-            />
-          </label>
-          <button
-            type="submit"
-            disabled={!selectedNode || isBusy}>
-            Add child
-          </button>
-        </form>
-        <button
-          type="button"
-          onClick={pruneSelectedNode}
-          disabled={!selectedNode || isRootSelected || isBusy}
-          title={
-            isRootSelected
-              ? "The starting idea stays. Delete the session from the home page instead."
-              : undefined
-          }>
-          Delete branch
-        </button>
-        {error && <p role="alert">{error}</p>}
-      </div>
+    <section
+      aria-label="Session graph"
+      className="session-workspace">
       <div className="session-graph">
         {/* the selection hook owns selection, so React Flow's
             own click, Shift-drag box and Backspace removal are
@@ -595,6 +483,127 @@ export function SessionGraph({ graph, sessionId }) {
           <Controls />
           <MiniMap zoomable pannable />
         </ReactFlow>
+      </div>
+      <div className="session-panel">
+        <div
+          className="session-graph__selection"
+          aria-live="polite">
+          {/* each selected idea has its own line, so a long idea
+            does not push the other one out of view */}
+          <div className="session-graph__selected">
+            {selectedNodes.length > 0 ? (
+              <>
+                <p>
+                  {selectedNodes.length > 1
+                    ? "Selected ideas:"
+                    : "Selected idea:"}
+                </p>
+                <ul>
+                  {selectedNodes.map((node) => (
+                    <li key={node.id} title={node.data.content}>
+                      <strong>{node.data.content}</strong>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p>
+                Select an idea to expand it. Shift-click up to{" "}
+                {MAX_SELECTED - 1} more ideas to combine them.
+              </p>
+            )}
+          </div>
+          <SessionComposer
+            mode={composerMode}
+            onModeChange={changeComposerMode}
+            onSubmit={sendComposer}
+            isPending={isExpanding || isChatting}
+            disabled={selectedNodes.length === 0 || isSaving}
+          />
+          {composerMode === "chat" && (
+            <ChatPanel
+              turns={chatTurns}
+              isPending={isChatting}
+              error={chatError}
+            />
+          )}
+          <fieldset className="session-graph__markers">
+            <legend>Markers</legend>
+            {Object.entries(FLAGS).map(([status, flag]) => (
+              <button
+                key={status}
+                type="button"
+                className={`flag-toggle flag-toggle--${status}`}
+                aria-label={`Flag as ${flag.toLowerCase()}`}
+                aria-pressed={
+                  selectedNode?.data.status === status
+                }
+                title={flag}
+                onClick={() =>
+                  saveStatus(
+                    nextFlagStatus(
+                      selectedNode.data.status,
+                      status
+                    )
+                  )
+                }
+                disabled={!selectedNode || isBusy}>
+                ⚑
+              </button>
+            ))}
+          </fieldset>
+          <form onSubmit={editSelectedNode}>
+            <label>
+              Edit idea
+              <input
+                value={nodeText}
+                onChange={(event) =>
+                  setNodeText(event.target.value)
+                }
+                disabled={!selectedNode || isBusy}
+                maxLength={500}
+                required
+              />
+            </label>
+            <button
+              type="submit"
+              disabled={!selectedNode || isBusy}>
+              Save text
+            </button>
+          </form>
+          <form onSubmit={addManualChild}>
+            <label>
+              Add child
+              <input
+                value={childText}
+                onChange={(event) =>
+                  setChildText(event.target.value)
+                }
+                disabled={!selectedNode || isBusy}
+                maxLength={500}
+                required
+              />
+            </label>
+            <button
+              type="submit"
+              disabled={!selectedNode || isBusy}>
+              Add child
+            </button>
+          </form>
+          <button
+            type="button"
+            onClick={pruneSelectedNode}
+            disabled={!selectedNode || isRootSelected || isBusy}
+            title={
+              isRootSelected
+                ? "The starting idea stays. Delete the session from the home page instead."
+                : undefined
+            }>
+            Delete branch
+          </button>
+          {error && <p role="alert">{error}</p>}
+        </div>
+        {children}
       </div>
     </section>
   );

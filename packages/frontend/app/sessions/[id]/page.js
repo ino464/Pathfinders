@@ -27,27 +27,29 @@ export default async function SessionPage({ params }) {
   ]);
 
   return (
-    <main className="page">
-      <h1>{session.title ?? "Untitled session"}</h1>
-      {/* a plain link, so the browser downloads the file */}
-      <p className="page__actions">
+    <main className="session-page">
+      <div className="session-page__bar">
+        <h1>{session.title ?? "Untitled session"}</h1>
+        {/* a plain link, so the browser downloads the file */}
         <a href={`/sessions/${session.id}/export`} download>
           Export
         </a>
-      </p>
-      {/* key resets the canvas for a new session */}
+      </div>
+      {/* key resets the canvas for a new session. The
+          preferences and account details sit in the side panel,
+          under the selection tools. */}
       <SessionGraph
         key={session.id}
         graph={graph}
-        sessionId={session.id}
-      />
-      <PreferencesPanel
-        sessionId={session.id}
-        preferences={preferences}
-      />
-      <footer className="page__footer">
-        <CurrentUser />
-      </footer>
+        sessionId={session.id}>
+        <PreferencesPanel
+          sessionId={session.id}
+          preferences={preferences}
+        />
+        <footer className="session-panel__footer">
+          <CurrentUser />
+        </footer>
+      </SessionGraph>
     </main>
   );
 }

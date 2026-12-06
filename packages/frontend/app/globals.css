@@ -189,16 +189,98 @@ a {
   font-size: var(--text-sm);
 }
 
+/* The session page fills the window below the header. The
+   canvas takes the free width and the tools sit in a panel on
+   its right (#110). */
+.session-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: calc(100dvh - var(--header-height));
+  min-height: 32rem;
+  padding: var(--space-4) var(--space-5);
+}
+
+.session-page__bar {
+  display: flex;
+  gap: var(--space-4);
+  align-items: baseline;
+}
+
+.session-page__bar h1 {
+  overflow: hidden;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-lg);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session-workspace {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) var(--panel-width);
+  gap: var(--space-4);
+  min-height: 0;
+}
+
 .session-graph {
-  height: 560px;
-  margin-top: var(--space-5);
+  min-height: 0;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
+  background: var(--color-canvas-bg);
+  overflow: hidden;
+}
+
+.session-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-height: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-panel-bg);
+  overflow-y: auto;
+}
+
+.session-panel h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-base);
+}
+
+.session-panel__footer {
+  margin-top: auto;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* on a narrow window the panel goes under the canvas, and the
+   page scrolls */
+@media (max-width: 900px) {
+  .session-page {
+    height: auto;
+    padding: var(--space-3);
+  }
+
+  .session-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .session-graph {
+    height: 70dvh;
+    min-height: 24rem;
+  }
+
+  .session-panel {
+    overflow-y: visible;
+  }
 }
 
 .session-graph__selection {
   min-height: 2.5rem;
-  margin-top: var(--space-5);
 }
 
 .session-graph__selection p {
