@@ -5,14 +5,16 @@ import {
   supabasePublishableKey
 } from "./lib/supabase-env";
 
-function redirectTarget(pathname, signedIn) {
+function redirectTarget(pathname, signedIn, isGuest) {
   if (
     pathname.startsWith("/api/") ||
     pathname.startsWith("/auth/")
   ) {
     return null;
   }
-  if (pathname === "/login") return signedIn ? "/" : null;
+  if (pathname === "/login") {
+    return signedIn && !isGuest ? "/" : null;
+  }
   return signedIn ? null : "/login";
 }
 
@@ -46,7 +48,8 @@ export async function proxy(request) {
   const { data } = await supabase.auth.getClaims();
   const target = redirectTarget(
     request.nextUrl.pathname,
-    Boolean(data?.claims)
+    Boolean(data?.claims),
+    Boolean(data?.claims?.is_anonymous)
   );
   if (!target) return response;
 

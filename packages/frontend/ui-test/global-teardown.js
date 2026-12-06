@@ -12,7 +12,8 @@ async function readGuestIds(file) {
 // by cascade. Deleting the nodes first can fail: the
 // nodes_touch_session trigger updates the session row while it
 // still points at a deleted root node, so the
-// sessions_root_node_id_fkey check fails.
+// sessions_root_node_id_fkey check fails. A guest who signed in is
+// already gone: moving their work into the account deletes them.
 async function deleteUserAndData(admin, userId) {
   const rows = await admin
     .from("sessions")
@@ -21,6 +22,7 @@ async function deleteUserAndData(admin, userId) {
   if (rows.error) return rows.error;
 
   const user = await admin.auth.admin.deleteUser(userId);
+  if (user.error?.code === "user_not_found") return null;
   return user.error;
 }
 
