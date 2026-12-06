@@ -13,6 +13,20 @@
   --color-accepted-stripe: rgba(21, 128, 61, 0.45);
   --color-rejected-stripe: rgba(185, 28, 28, 0.45);
 
+  /* canvas (#110): names follow the --color-* pattern above, so
+     they can be renamed in one place when the shared tokens
+     land */
+
+  /* canvas surface and node cards */
+  --color-canvas-bg: #f9fafb;
+  --color-canvas-dot: #d1d5db;
+  --color-panel-bg: #ffffff;
+  --color-node-bg: #ffffff;
+  --color-node-border: #d1d5db;
+  --color-node-text-muted: #6b7280;
+  --color-accepted-bg: #f0fdf4;
+  --color-rejected-bg: #fef2f2;
+
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
