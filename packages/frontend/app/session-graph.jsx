@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Background,
+  BaseEdge,
   Controls,
+  getSmoothStepPath,
   Handle,
   MiniMap,
   Position,
@@ -18,7 +20,9 @@ import { highlightSelection } from "../lib/graph-highlight";
 import {
   estimateHeight,
   layoutGraph,
-  nodeLabel
+  nodeLabel,
+  roundedPath,
+  routePoints
 } from "../lib/graph-layout";
 import { MAX_SELECTED } from "../lib/node-selection";
 import { FLAGS, nextFlagStatus } from "../lib/node-status";
@@ -40,11 +44,58 @@ function toCanvasGraph(graph) {
     nodes: nodes.map((node) => ({ ...node, type: "session" })),
     edges: edges.map((edge) => ({
       ...edge,
-      type: "smoothstep",
+      type: "routed",
       animated: false
     }))
   };
 }
+
+// Draws an edge along the route layoutGraph gave it, so an edge
+// that skips a level runs between the cards of the skipped column
+// instead of behind them, and each parent has its own line into a
+// shared child (#110). The ends follow the card handles. An edge
+// with no route is drawn as a step edge, as before.
+function RoutedEdge({
+  id,
+  data,
+  sourceX,
+  sourceY,
+  targetX,
+  targetY,
+  sourcePosition,
+  targetPosition,
+  markerEnd,
+  style
+}) {
+  const path = data?.route
+    ? roundedPath(
+        routePoints(
+          data.route,
+          sourceX,
+          sourceY,
+          targetX,
+          targetY
+        )
+      )
+    : getSmoothStepPath({
+        sourceX,
+        sourceY,
+        targetX,
+        targetY,
+        sourcePosition,
+        targetPosition
+      })[0];
+  return (
+    <BaseEdge
+      id={id}
+      path={path}
+      markerEnd={markerEnd}
+      style={style}
+    />
+  );
+}
+
+const edgeTypes = { routed: RoutedEdge };
 
 // One selected idea gets a blue ring. With two or more selected,
 // each gets a purple ring and a numbered badge on its top-left
@@ -559,6 +610,7 @@ export function SessionGraph({ graph, sessionId, children }) {
           nodes={canvasNodes}
           edges={canvasEdges}
           nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           onNodeClick={selectNode}

@@ -4,7 +4,9 @@ import {
   NODE_WIDTH,
   estimateHeight,
   layoutGraph,
-  nodeLabel
+  nodeLabel,
+  roundedPath,
+  routePoints
 } from "../lib/graph-layout.js";
 
 // Builds a graph in the shape getSessionGraph returns, with every
@@ -176,7 +178,13 @@ describe("layoutGraph", () => {
 
     const result = layoutGraph(graph);
 
-    expect(result.edges).toBe(graph.edges);
+    expect(
+      result.edges.map(({ id, source, target }) => ({
+        id,
+        source,
+        target
+      }))
+    ).toEqual(graph.edges);
     expect(result.nodes.map((n) => n.id)).toEqual(["R", "A"]);
     expect(result.nodes[1].data).toEqual(graph.nodes[1].data);
     expect(result.nodes[1].position).not.toEqual({
@@ -265,5 +273,200 @@ describe("estimateHeight", () => {
   test("gives empty or missing text one line", () => {
     expect(estimateHeight("")).toBe(estimateHeight("a"));
     expect(estimateHeight(undefined)).toBe(estimateHeight("a"));
+  });
+});
+
+// The corners an edge is drawn through, with its ends on the card
+// handles: the middle of the parent's right side and of the
+// child's left side.
+function edgePoints(nodes, edge) {
+  const source = box(nodes[edge.source]);
+  const target = box(nodes[edge.target]);
+  return routePoints(
+    edge.data.route,
+    source.right,
+    (source.top + source.bottom) / 2,
+    target.left,
+    (target.top + target.bottom) / 2
+  );
+}
+
+// whether a level or upright run passes through a card's inside
+function crosses(a, b, card) {
+  const left = Math.min(a.x, b.x);
+  const right = Math.max(a.x, b.x);
+  const top = Math.min(a.y, b.y);
+  const bottom = Math.max(a.y, b.y);
+  return (
+    left < card.right &&
+    right > card.left &&
+    top < card.bottom &&
+    bottom > card.top
+  );
+}
+
+function crossedCards(nodes, edge) {
+  const points = edgePoints(nodes, edge);
+  const hits = [];
+  for (const node of Object.values(nodes)) {
+    if (node.id === edge.source || node.id === edge.target) {
+      continue;
+    }
+    for (let i = 1; i < points.length; i++) {
+      if (crosses(points[i - 1], points[i], box(node))) {
+        hits.push(node.id);
+        break;
+      }
+    }
+  }
+  return hits;
+}
+
+// A brainstorm from two ideas on different levels puts the new
+// idea one level below the deeper parent, so the edge from the
+// other parent skips a level (#105, #94, #110).
+describe("edge routes", () => {
+  const MERGE = sessionGraph(
+    {
+      R: "Dinner",
+      A: "Tacos",
+      B: "Sushi",
+      C: "Pizza",
+      A1: long,
+      A2: "Fish tacos",
+      B1: "Sushi rolls",
+      B2: long,
+      C1: "Deep dish",
+      C2: "Thin crust",
+      M: "Sushi taco fusion"
+    },
+    [
+      ["R", "A"],
+      ["R", "B"],
+      ["R", "C"],
+      ["A", "A1"],
+      ["A", "A2"],
+      ["B", "B1"],
+      ["B", "B2"],
+      ["C", "C1"],
+      ["C", "C2"],
+      ["R", "M"],
+      ["A1", "M"]
+    ]
+  );
+
+  test("an edge that skips a level passes through no card", () => {
+    const result = layoutGraph(MERGE);
+    const nodes = byId(result);
+
+    // M sits one level below A1, so R -> M skips the levels of A
+    // and A1, and crosses both columns between their cards
+    expect(nodes.M.position.x).toBeGreaterThan(
+      nodes.A1.position.x + NODE_WIDTH
+    );
+    expect(
+      result.edges.find((edge) => edge.id === "R-M").data.route
+        .ys
+    ).toHaveLength(2);
+    for (const edge of result.edges) {
+      expect(edge.data.route, edge.id).toBeTruthy();
+      expect(crossedCards(nodes, edge), edge.id).toEqual([]);
+    }
+  });
+
+  test("two parents reach a shared child on separate lines", () => {
+    const result = layoutGraph(MERGE);
+    const intoM = result.edges.filter(
+      (edge) => edge.target === "M"
+    );
+    const lastLanes = intoM.map((edge) =>
+      edge.data.route.xs.at(-1)
+    );
+
+    expect(intoM).toHaveLength(2);
+    expect(new Set(lastLanes).size).toBe(2);
+  });
+
+  test("a merge of four ideas on three levels passes through no card", () => {
+    const result = layoutGraph(
+      sessionGraph(
+        {
+          R: "Root",
+          A: long,
+          B: "Short",
+          A1: "Short",
+          A2: long,
+          B1: long,
+          B2: "Short",
+          A11: "Short",
+          A12: long,
+          M: "Merged"
+        },
+        [
+          ["R", "A"],
+          ["R", "B"],
+          ["A", "A1"],
+          ["A", "A2"],
+          ["B", "B1"],
+          ["B", "B2"],
+          ["A1", "A11"],
+          ["A1", "A12"],
+          ["B", "M"],
+          ["A2", "M"],
+          ["B1", "M"],
+          ["A11", "M"]
+        ]
+      )
+    );
+    const nodes = byId(result);
+    const intoM = result.edges.filter(
+      (edge) => edge.target === "M"
+    );
+
+    for (const edge of result.edges) {
+      expect(crossedCards(nodes, edge), edge.id).toEqual([]);
+    }
+    expect(
+      new Set(intoM.map((edge) => edge.data.route.xs.at(-1)))
+        .size
+    ).toBe(4);
+  });
+
+  test("an edge laid out again keeps only its new route", () => {
+    const first = layoutGraph(MERGE);
+    const second = layoutGraph({
+      nodes: first.nodes,
+      edges: first.edges
+    });
+
+    expect(second.edges.map((edge) => edge.data.route)).toEqual(
+      first.edges.map((edge) => edge.data.route)
+    );
+  });
+});
+
+describe("roundedPath", () => {
+  test("draws straight runs and rounds each corner", () => {
+    expect(
+      roundedPath([
+        { x: 0, y: 0 },
+        { x: 20, y: 0 },
+        { x: 20, y: 20 },
+        { x: 40, y: 20 }
+      ])
+    ).toBe(
+      "M 0 0 L 14 0 Q 20 0 20 6 L 20 14 Q 20 20 26 20 L 40 20"
+    );
+  });
+
+  test("skips repeated points and points on a straight run", () => {
+    expect(
+      roundedPath([
+        { x: 0, y: 5 },
+        { x: 10, y: 5 },
+        { x: 10, y: 5 },
+        { x: 30, y: 5 }
+      ])
+    ).toBe("M 0 5 L 30 5");
   });
 });
