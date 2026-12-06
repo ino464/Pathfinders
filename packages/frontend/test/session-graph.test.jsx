@@ -570,6 +570,45 @@ describe("SessionGraph selection", () => {
 
 // new ideas can land outside the view, so the view fits the
 // graph after ideas are added, and only then (#124)
+// a session with only its starting idea says how to grow it
+// (#110)
+describe("SessionGraph empty canvas", () => {
+  test("a lone starting idea shows a hint that can select it", () => {
+    render(
+      <SessionGraph
+        graph={{ nodes: [node("root", "Dinner")], edges: [] }}
+        sessionId="session-1"
+      />
+    );
+
+    expect(
+      screen.getByText("Only the starting idea so far.")
+    ).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Select the starting idea"
+      })
+    );
+
+    expect(selectionLines()).toEqual([
+      "Selected idea:",
+      "Dinner"
+    ]);
+    expect(
+      screen.queryByRole("button", {
+        name: "Select the starting idea"
+      })
+    ).toBeNull();
+  });
+
+  test("a graph with branches shows no hint", () => {
+    renderGraph();
+    expect(
+      screen.queryByText("Only the starting idea so far.")
+    ).toBeNull();
+  });
+});
+
 describe("SessionGraph view", () => {
   beforeEach(() => {
     fake.requestBrainstorm = vi.fn(async () => ({

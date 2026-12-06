@@ -33,4 +33,18 @@ describe("ChatPanel", () => {
       "The model request failed."
     );
   });
+
+  test("an empty chat says what to do next", () => {
+    const { rerender } = render(<ChatPanel turns={[]} />);
+    expect(
+      screen.getByText(
+        /No messages yet\. Ask about the selected/
+      )
+    ).toBeTruthy();
+
+    rerender(<ChatPanel turns={[]} hasSelection={false} />);
+    expect(
+      screen.getByText(/No messages yet\. Select an idea/)
+    ).toBeTruthy();
+  });
 });

@@ -223,6 +223,7 @@ a {
 }
 
 .session-graph {
+  position: relative;
   min-height: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -584,6 +585,69 @@ a {
   .react-flow__edge-path {
   stroke: var(--color-accent);
   stroke-width: 2;
+}
+
+/* a session with only its starting idea shows a hint over the
+   top of the canvas (#110) */
+.session-graph__empty {
+  position: absolute;
+  top: var(--space-4);
+  left: 50%;
+  z-index: var(--z-canvas-overlay);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: flex-start;
+  width: min(26rem, calc(100% - 2 * var(--space-4)));
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-panel-bg);
+  box-shadow: var(--shadow-overlay);
+  font-size: var(--text-sm);
+  transform: translateX(-50%);
+}
+
+.session-graph__empty p {
+  margin: 0;
+}
+
+/* an empty chat says what to do next, in a dashed box that keeps
+   the panel from looking broken (#110) */
+.chat-panel__empty {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.chat-panel__turns {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-panel__turn {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+.chat-panel__turn p {
+  margin: var(--space-1) 0 0;
+}
+
+.chat-panel__turn--user {
+  background: var(--color-canvas-bg);
+}
+
+.chat-panel__turn--assistant {
+  border: 1px solid var(--color-border);
 }
 
 /* a chat reply keeps its line breaks, so a list from the model

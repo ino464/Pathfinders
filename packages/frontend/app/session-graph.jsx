@@ -150,6 +150,9 @@ export function SessionGraph({ graph, sessionId, children }) {
   // The starting idea has no parent. Deleting it would delete
   // every idea and leave nothing to select, so Delete branch is
   // off for it. Deleting the session removes it instead.
+  // A session that holds only its starting idea gets a hint on
+  // the canvas that says how to grow the first branches (#110)
+  const onlyRoot = nodes.length === 1 ? nodes[0] : null;
   const isRootSelected =
     selectedNode !== null &&
     !edges.some((edge) => edge.target === selectedNode.id);
@@ -516,6 +519,23 @@ export function SessionGraph({ graph, sessionId, children }) {
       <div
         className="session-graph"
         aria-busy={pendingWork !== null}>
+        {onlyRoot && !pendingWork && (
+          <div className="session-graph__empty">
+            <p>
+              <strong>Only the starting idea so far.</strong>{" "}
+              {selectedIds.length > 0
+                ? "Choose Brainstorm and press Send to grow its first branches."
+                : "Select it, then choose Brainstorm and press Send to grow its first branches."}
+            </p>
+            {selectedIds.length === 0 && (
+              <button
+                type="button"
+                onClick={() => clickNode(onlyRoot.id, false)}>
+                Select the starting idea
+              </button>
+            )}
+          </div>
+        )}
         {/* the selection hook owns selection, so React Flow's
             own click, Shift-drag box and Backspace removal are
             off */}
@@ -585,6 +605,7 @@ export function SessionGraph({ graph, sessionId, children }) {
               turns={chatTurns}
               isPending={isChatting}
               error={chatError}
+              hasSelection={selectedNodes.length > 0}
             />
           )}
           <fieldset className="session-graph__markers">
