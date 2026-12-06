@@ -8,15 +8,17 @@ guest's work moves into an account when they sign in.
 
 Sign-in lives on its own page, `/login`
 (`packages/frontend/app/login/`). A visitor without a session
-cookie who opens any other page is sent there, and sees a choice
-(`packages/frontend/app/auth-choice.js`):
+cookie who opens any other page is sent there, and sees one
+sign-in card (`packages/frontend/app/auth-choice.js`):
 
+- an **Email** and **Password** form with a **Sign in** button
+  and a **Forgot password?** link
 - **Continue with Google**
-- **Sign in with email**
-- **Create an account**
 - **Continue as guest**
+- **Create an account**, which swaps the form for the sign-up
+  form. That form links back with **Sign in**.
 
-Once they choose, they land on the app at `/`.
+Once they sign in, they land on the app at `/`.
 
 Returning visitors who already have a valid session cookie skip
 the choice: opening `/login` sends them straight to `/`.
@@ -47,7 +49,8 @@ Authentication, Sign In / Providers in the hosted dashboard.
 A guest has no email or password, so if they lose their cookie
 they cannot get back in. For that reason guests get no sign out
 button. They get "Save your work to an account" on `/` and on
-`/account` instead.
+`/account` instead. It opens the create-account form, which also
+offers Google and a link to sign in to an existing account.
 
 ## Email and password
 
@@ -56,11 +59,11 @@ button. They get "Save your work to an account" on `/` and on
   (`enable_confirmations = false`), the person is signed in
   straight away. With it on, Supabase emails a link and the
   person is signed in when they open it.
-- **Sign in with email** calls `signInWithPassword`.
+- **Sign in** calls `signInWithPassword`.
 
 ## Forgot password
 
-"Forgot password?" under the email sign-in form calls
+"Forgot password?" under the password field calls
 `resetPasswordForEmail`. Supabase emails a link that goes
 through `/auth/callback` to `/set-password`
 (`packages/frontend/app/set-password/`), where the person
