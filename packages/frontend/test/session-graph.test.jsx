@@ -218,6 +218,39 @@ describe("SessionGraph selection", () => {
     }
   });
 
+  // one selected idea and a multi-node selection look different
+  // (#110)
+  test("a multi-node selection numbers its cards, and a single selection does not", () => {
+    renderGraph();
+
+    clickIdea("Tacos");
+    expect(canvasNode("Tacos").firstChild.className).toContain(
+      "is-selected"
+    );
+    expect(
+      document.querySelector(".session-node__order")
+    ).toBeNull();
+
+    clickIdea("Sushi", { shiftKey: true });
+    for (const idea of ["Tacos", "Sushi"]) {
+      const card = canvasNode(idea).firstChild;
+      expect(card.className).toContain("is-multi-selected");
+      expect(card.className).not.toContain("is-selected");
+    }
+    // the card's role makes its badge presentational, so the
+    // badge is found by its label
+    expect(
+      canvasNode("Tacos").querySelector(
+        '[aria-label="Selected 1 of 2"]'
+      )
+    ).toBeTruthy();
+    expect(
+      canvasNode("Sushi").querySelector(
+        '[aria-label="Selected 2 of 2"]'
+      )
+    ).toBeTruthy();
+  });
+
   // up to four ideas can be combined (#114)
   test("four selected ideas can brainstorm, and a fifth Shift-click replaces them", () => {
     render(

@@ -46,6 +46,17 @@ function toCanvasGraph(graph) {
   };
 }
 
+// One selected idea gets a blue ring. With two or more selected,
+// each gets a purple ring and a numbered badge on its top-left
+// corner, so a multi-node selection reads differently from a
+// single one (#94, #110).
+function selectionClass(data, selected) {
+  if (!selected) return "";
+  return data.selectionSize > 1
+    ? " is-multi-selected"
+    : " is-selected";
+}
+
 // The card shows the idea's title as its main text (#90). A liked
 // or disliked idea gets a tinted card, a coloured left edge and a
 // labelled flag on its top edge; a pending idea shows none (#91,
@@ -56,10 +67,19 @@ function SessionNode({ data, selected }) {
   const statusClass = flag
     ? ` session-node--${data.status}`
     : "";
+  const isMulti = selected && data.selectionSize > 1;
   return (
     <div
-      className={`session-node${statusClass}${selected ? " is-selected" : ""}`}>
+      className={`session-node${statusClass}${selectionClass(data, selected)}`}>
       <Handle type="target" position={Position.Left} />
+      {isMulti && (
+        <span
+          className="session-node__order"
+          role="img"
+          aria-label={`Selected ${data.selectionOrder} of ${data.selectionSize}`}>
+          <span aria-hidden="true">{data.selectionOrder}</span>
+        </span>
+      )}
       {flag && (
         <span
           className={`session-node__flag session-node__flag--${data.status}`}
@@ -137,6 +157,12 @@ export function SessionGraph({ graph, sessionId, children }) {
       nodes.map((node) => ({
         ...node,
         selected: selectedIds.includes(node.id),
+        // the card numbers itself in a multi-node selection
+        data: {
+          ...node.data,
+          selectionOrder: selectedIds.indexOf(node.id) + 1,
+          selectionSize: selectedIds.length
+        },
         className:
           highlight && !highlight.nodeIds.has(node.id)
             ? "is-faded"
@@ -497,7 +523,8 @@ export function SessionGraph({ graph, sessionId, children }) {
           aria-live="polite">
           {/* each selected idea has its own line, so a long idea
             does not push the other one out of view */}
-          <div className="session-graph__selected">
+          <div
+            className={`session-graph__selected${selectedNodes.length > 1 ? " session-graph__selected--multi" : ""}`}>
             {selectedNodes.length > 0 ? (
               <>
                 <p>

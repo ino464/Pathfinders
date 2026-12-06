@@ -305,6 +305,27 @@ a {
   white-space: nowrap;
 }
 
+/* in a multi-node selection each line carries the number its card
+   shows on the canvas */
+.session-graph__selected--multi ul {
+  counter-reset: selected-idea;
+}
+
+.session-graph__selected--multi li::before {
+  counter-increment: selected-idea;
+  content: counter(selected-idea);
+  display: inline-block;
+  min-width: 1.3rem;
+  margin-right: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-multi-selected);
+  color: var(--color-node-bg);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1.3rem;
+  text-align: center;
+}
+
 .session-graph__selection form {
   display: flex;
   gap: var(--space-2);
@@ -348,9 +369,37 @@ a {
   box-shadow: var(--shadow-node-hover);
 }
 
+/* Selection colours the top, right and bottom borders and adds a
+   ring, so the left edge keeps showing the idea's status. One
+   selected idea is blue; each idea in a multi-node selection is
+   purple with a numbered badge (#110). */
 .session-node.is-selected {
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 2px var(--color-accent-soft);
+  border-top-color: var(--color-selected);
+  border-right-color: var(--color-selected);
+  border-bottom-color: var(--color-selected);
+  box-shadow: 0 0 0 3px var(--color-selected-ring);
+}
+
+.session-node.is-multi-selected {
+  border-top-color: var(--color-multi-selected);
+  border-right-color: var(--color-multi-selected);
+  border-bottom-color: var(--color-multi-selected);
+  box-shadow: 0 0 0 3px var(--color-multi-selected-ring);
+}
+
+.session-node__order {
+  position: absolute;
+  top: -0.65rem;
+  left: var(--space-2);
+  min-width: 1.3rem;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-multi-selected);
+  color: var(--color-node-bg);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1.3rem;
+  text-align: center;
 }
 
 .session-node--accepted {
