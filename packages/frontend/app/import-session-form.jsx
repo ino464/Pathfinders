@@ -13,7 +13,7 @@ export function ImportSessionForm({ action }) {
   );
 
   return (
-    <form action={formAction} className="page__actions">
+    <form action={formAction} className="home-start__form">
       <label htmlFor="session-file">Import a session</label>
       <input
         id="session-file"

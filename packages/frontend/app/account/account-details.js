@@ -26,7 +26,7 @@ export function AccountDetails() {
   return (
     <>
       <MergeNotice />
-      <dl>
+      <dl className="account-details">
         <dt>Signed in as</dt>
         <dd data-testid="account-identity">
           {user.is_anonymous ? "Guest" : user.email}
@@ -36,7 +36,7 @@ export function AccountDetails() {
           {providers.length === 0 ? (
             "None. Your work is saved only in this browser."
           ) : (
-            <ul>
+            <ul className="account-details__providers">
               {providers.map((provider) => (
                 <li key={provider}>{provider}</li>
               ))}

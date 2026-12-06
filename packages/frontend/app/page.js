@@ -16,28 +16,41 @@ export default async function Home() {
   return (
     <main className="page">
       <h1>Your sessions</h1>
-      <form
-        action={createSessionAction}
-        className="page__actions">
-        <label htmlFor="idea">Opening idea</label>
-        <input id="idea" name="idea" required maxLength={500} />
-        <button type="submit">Start brainstorming</button>
-      </form>
-      <ImportSessionForm action={importSessionAction} />
+      <div className="home-start">
+        <form
+          action={createSessionAction}
+          className="home-start__form">
+          <label htmlFor="idea">Opening idea</label>
+          <input
+            id="idea"
+            name="idea"
+            required
+            maxLength={500}
+          />
+          <button type="submit" className="button--primary">
+            Start brainstorming
+          </button>
+        </form>
+        <ImportSessionForm action={importSessionAction} />
+      </div>
 
       {sessions.length === 0 ? (
-        <p role="status">
+        <p role="status" className="empty-state">
           No brainstorming session yet. Create one to start
           expanding ideas.
         </p>
       ) : (
-        <ul className="page__section">
+        <ul className="page__section session-list">
           {sessions.map((session) => (
-            <li key={session.id}>
-              <Link href={`/sessions/${session.id}`}>
+            <li key={session.id} className="session-list__item">
+              <Link
+                href={`/sessions/${session.id}`}
+                className="session-list__link">
                 {session.title ?? "Untitled session"}
               </Link>
-              <form action={renameSessionAction}>
+              <form
+                action={renameSessionAction}
+                className="session-list__rename">
                 <input
                   type="hidden"
                   name="id"
@@ -50,7 +63,9 @@ export default async function Home() {
                   required
                   maxLength={60}
                 />
-                <button type="submit">Rename</button>
+                <button type="submit" className="button--sm">
+                  Rename
+                </button>
               </form>
               <DeleteSessionForm
                 id={session.id}
