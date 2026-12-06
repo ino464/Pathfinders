@@ -61,16 +61,19 @@ function selectionClass(data, selected) {
 // or disliked idea gets a tinted card, a coloured left edge and a
 // labelled flag on its top edge; a pending idea shows none (#91,
 // #110). The flag sits over the border, so it does not change the
-// card's height and the layout estimate still holds.
+// card's height and the layout estimate still holds. While the
+// model works from an idea, its card pulses and a label on its
+// bottom edge says what is running.
 function SessionNode({ data, selected }) {
   const flag = FLAGS[data.status];
   const statusClass = flag
     ? ` session-node--${data.status}`
     : "";
   const isMulti = selected && data.selectionSize > 1;
+  const pendingClass = data.pendingLabel ? " is-pending" : "";
   return (
     <div
-      className={`session-node${statusClass}${selectionClass(data, selected)}`}>
+      className={`session-node${statusClass}${selectionClass(data, selected)}${pendingClass}`}>
       <Handle type="target" position={Position.Left} />
       {isMulti && (
         <span
@@ -92,6 +95,11 @@ function SessionNode({ data, selected }) {
       <span className="session-node__label">
         {nodeLabel(data)}
       </span>
+      {data.pendingLabel && (
+        <span className="session-node__pending">
+          {data.pendingLabel}
+        </span>
+      )}
       <Handle type="source" position={Position.Right} />
     </div>
   );
@@ -118,6 +126,9 @@ export function SessionGraph({ graph, sessionId, children }) {
   const [fitRequest, setFitRequest] = useState(0);
   const [isExpanding, setIsExpanding] = useState(false);
   const [isChatting, setIsChatting] = useState(false);
+  // the ideas the model is working from, and what it is doing,
+  // so their cards can show it while the request runs (#110)
+  const [pendingWork, setPendingWork] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const [composerMode, setComposerMode] = useState("chat");
   const [chatTurns, setChatTurns] = useState([]);
@@ -161,14 +172,17 @@ export function SessionGraph({ graph, sessionId, children }) {
         data: {
           ...node.data,
           selectionOrder: selectedIds.indexOf(node.id) + 1,
-          selectionSize: selectedIds.length
+          selectionSize: selectedIds.length,
+          pendingLabel: pendingWork?.ids.includes(node.id)
+            ? pendingWork.label
+            : null
         },
         className:
           highlight && !highlight.nodeIds.has(node.id)
             ? "is-faded"
             : undefined
       })),
-    [nodes, selectedIds, highlight]
+    [nodes, selectedIds, highlight, pendingWork]
   );
 
   // Highlighted edges come last, so React Flow draws them above
@@ -252,6 +266,10 @@ export function SessionGraph({ graph, sessionId, children }) {
     if (selectedNodes.length === 0 || isBusy) return;
 
     setIsExpanding(true);
+    setPendingWork({
+      ids: selectedNodes.map((node) => node.id),
+      label: "Brainstorming…"
+    });
     setError(null);
     try {
       const expansion = await requestBrainstorm(
@@ -270,6 +288,7 @@ export function SessionGraph({ graph, sessionId, children }) {
       setError(err.message ?? "The expansion failed.");
     } finally {
       setIsExpanding(false);
+      setPendingWork(null);
     }
   }
 
@@ -284,6 +303,10 @@ export function SessionGraph({ graph, sessionId, children }) {
 
     const userTurn = { role: "user", content: message.trim() };
     setIsChatting(true);
+    setPendingWork({
+      ids: selectedNodes.map((node) => node.id),
+      label: "Thinking…"
+    });
     setChatError(null);
     setChatTurns((currentTurns) => [...currentTurns, userTurn]);
     try {
@@ -301,6 +324,7 @@ export function SessionGraph({ graph, sessionId, children }) {
       setChatError(err.message ?? "The chat reply failed.");
     } finally {
       setIsChatting(false);
+      setPendingWork(null);
     }
   }
 
@@ -489,7 +513,9 @@ export function SessionGraph({ graph, sessionId, children }) {
     <section
       aria-label="Session graph"
       className="session-workspace">
-      <div className="session-graph">
+      <div
+        className="session-graph"
+        aria-busy={pendingWork !== null}>
         {/* the selection hook owns selection, so React Flow's
             own click, Shift-drag box and Backspace removal are
             off */}

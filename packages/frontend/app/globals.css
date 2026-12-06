@@ -387,6 +387,48 @@ a {
   box-shadow: 0 0 0 3px var(--color-multi-selected-ring);
 }
 
+/* While the model works from an idea its card pulses amber and a
+   label on its bottom edge says what is running. Like the flag,
+   the label sits over the border and adds no height (#110). */
+.session-node.is-pending {
+  border-top-color: var(--color-pending);
+  border-right-color: var(--color-pending);
+  border-bottom-color: var(--color-pending);
+  animation: session-node-pending 1.4s ease-in-out infinite;
+}
+
+@keyframes session-node-pending {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px var(--color-pending-soft);
+  }
+
+  50% {
+    box-shadow: 0 0 0 6px var(--color-pending-soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .session-node.is-pending {
+    animation: none;
+    box-shadow: 0 0 0 4px var(--color-pending-soft);
+  }
+}
+
+.session-node__pending {
+  position: absolute;
+  bottom: -0.65rem;
+  left: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-pending);
+  color: var(--color-node-bg);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.2rem;
+  white-space: nowrap;
+}
+
 .session-node__order {
   position: absolute;
   top: -0.65rem;

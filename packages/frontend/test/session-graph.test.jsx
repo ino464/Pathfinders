@@ -476,6 +476,47 @@ describe("SessionGraph selection", () => {
     );
   });
 
+  // the canvas shows which ideas the model is working from, not
+  // only the Send button (#110)
+  test("a running brainstorm marks its ideas on the canvas until it finishes", async () => {
+    let finish;
+    fake.requestBrainstorm = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        })
+    );
+    renderGraph();
+
+    clickIdea("Tacos");
+    selectBrainstormMode();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Send" })
+    );
+
+    const card = canvasNode("Tacos").firstChild;
+    expect(card.className).toContain("is-pending");
+    expect(card.textContent).toContain("Brainstorming…");
+    expect(
+      canvasNode("Sushi").firstChild.className
+    ).not.toContain("is-pending");
+    expect(
+      document
+        .querySelector(".session-graph")
+        .getAttribute("aria-busy")
+    ).toBe("true");
+
+    finish({ nodes: [], edges: [] });
+    await waitFor(() =>
+      expect(
+        canvasNode("Tacos").firstChild.className
+      ).not.toContain("is-pending")
+    );
+    expect(
+      document.querySelector(".session-node__pending")
+    ).toBeNull();
+  });
+
   test("a refused brainstorm shows the server message", async () => {
     fake.requestBrainstorm = vi.fn(async () => {
       throw new Error("Node not found in this session.");
