@@ -46,21 +46,28 @@ function toCanvasGraph(graph) {
   };
 }
 
-//a liked or disliked node shows a stripe along its top, and a
-//pending node shows none (#91)
+// The card shows the idea's title as its main text (#90). A liked
+// or disliked idea gets a tinted card, a coloured left edge and a
+// labelled flag on its top edge; a pending idea shows none (#91,
+// #110). The flag sits over the border, so it does not change the
+// card's height and the layout estimate still holds.
 function SessionNode({ data, selected }) {
   const flag = FLAGS[data.status];
+  const statusClass = flag
+    ? ` session-node--${data.status}`
+    : "";
   return (
     <div
-      className={`session-node${selected ? " is-selected" : ""}`}>
+      className={`session-node${statusClass}${selected ? " is-selected" : ""}`}>
       <Handle type="target" position={Position.Left} />
       {flag && (
         <span
-          className={`session-node__stripe session-node__stripe--${data.status}`}
+          className={`session-node__flag session-node__flag--${data.status}`}
           role="img"
           aria-label={flag}
-          title={flag}
-        />
+          title={flag}>
+          <span aria-hidden="true">⚑ {flag}</span>
+        </span>
       )}
       <span className="session-node__label">
         {nodeLabel(data)}

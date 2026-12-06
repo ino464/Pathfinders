@@ -274,7 +274,7 @@ describe("SessionGraph selection", () => {
     await waitFor(() =>
       expect(
         canvasNode("Tacos").querySelector(
-          ".session-node__stripe--accepted"
+          ".session-node__flag--accepted"
         )
       ).toBeTruthy()
     );
