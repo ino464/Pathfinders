@@ -1252,7 +1252,10 @@ code {
   color: var(--color-text-muted);
 }
 
-.session-composer__mode:hover:not(:disabled) {
+.session-composer__mode:not(
+    :disabled,
+    [aria-pressed="true"]
+  ):hover {
   background: var(--color-surface-raised);
   color: var(--color-text);
 }
