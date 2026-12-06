@@ -22,7 +22,7 @@ function edge(parent, child) {
   return { parent_node_id: parent, child_node_id: child };
 }
 
-// root a -> b, c; d merges b and c.
+// root a -> b, c and d merges b and c
 function exportedFile() {
   return serializeSession(
     {
@@ -51,7 +51,7 @@ function exportedFile() {
   );
 }
 
-// Parses a changed copy of the exported file.
+// parses a copy of the exported file after changing it
 function parseChanged(change) {
   const file = exportedFile();
   change(file);

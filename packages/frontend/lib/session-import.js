@@ -1,6 +1,6 @@
-// Reads an export file back in (US-11). The format is specified in
-// docs/session-export-format.md. This module only parses and
-// validates: it does no database work.
+// reads an export file back in (us-11), the format is written up in
+// docs/session-export-format.md
+// this only parses and checks the file, nothing here touches the db
 
 import {
   EXPORT_FORMAT,
@@ -8,8 +8,8 @@ import {
 } from "./session-export";
 import { NODE_STATUSES } from "./node-status";
 
-// A file the importer refuses. The message is written for the
-// person who uploaded it, so the action can show it as it is.
+// thrown when we turn a file down, the message is written for
+// whoever uploaded it so the action can show it as is
 export class ImportError extends Error {
   constructor(message) {
     super(message);
@@ -33,7 +33,7 @@ function isText(value) {
   return typeof value === "string" && value.trim() !== "";
 }
 
-// ISO 8601 with a UTC offset, as the format document requires.
+// iso 8601 with an offset or Z, which is what the format doc asks for
 const ISO_DATE =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
 
@@ -48,8 +48,8 @@ function readDate(value, where) {
   return value;
 }
 
-// A title is text or nothing. A missing key (files from before
-// titles) and a blank title both mean no title.
+// a title is text or nothing, a missing key (older files) and a
+// blank title both end up as null
 function readTitle(value, where) {
   if (value == null) return null;
   if (typeof value !== "string") {
@@ -147,8 +147,8 @@ function readEdges(edges, nodeIds) {
   });
 }
 
-// Removes ideas with no unplaced parent, over and over. Anything
-// left is on a loop.
+// keeps peeling off ideas whose parents are all placed already,
+// if any are left over they must be stuck in a loop
 function refuseLoops(nodeIds, edges) {
   const parentCount = new Map(
     [...nodeIds].map((id) => [id, 0])
@@ -179,9 +179,9 @@ function refuseLoops(nodeIds, edges) {
   }
 }
 
-// Every idea must be the root or a descendant of it. The app never
-// writes a parentless idea besides the root, and context assembly
-// would take one for a second root.
+// every idea has to be the root or sit somewhere below it, the app
+// never writes a parentless idea besides the root and context
+// assembly would mistake one for a second root
 function refuseUnreachable(nodes, edges, rootNodeId) {
   const childrenOf = new Map();
   for (const { parentId, childId } of edges) {
@@ -227,10 +227,11 @@ function readPreferences(preferences) {
   });
 }
 
-// Takes the text of an export file. Returns the session's title,
-// the root's id and the ideas, links and preferences, or throws an
-// ImportError that says why the file was refused. The ids are only
-// references inside the file: the caller makes new ones.
+// takes the text of an export file and gives back the title, the
+// root id, and the ideas, links and preferences, or throws an
+// ImportError saying why we refused it
+// the ids only mean something inside the file, the caller makes
+// fresh ones
 export function parseSessionFile(text) {
   const file = parseJson(text);
   readHeader(file);
