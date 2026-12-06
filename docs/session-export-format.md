@@ -9,6 +9,12 @@ The exporter is `serializeSession` in
 `packages/frontend/lib/session-export.js`. The route is
 `GET /sessions/[id]/export`.
 
+Import is `parseSessionFile` in
+`packages/frontend/lib/session-import.js`, which checks a file,
+and `importSession` in `packages/frontend/lib/graph-data.js`,
+which writes it. The **Import a session** form on the home page
+runs them.
+
 ## Example
 
 A session with a root `a`, two children `b` and `c`, and a
@@ -161,6 +167,50 @@ include preference ids, because nothing refers to a preference.
   new one before you write the edges.
 - Check `format` and `version` first. Refuse a version that is
   higher than the one import supports.
+
+## What import does
+
+Import reads a file in this format and makes a new session for
+the signed-in user. It never changes an existing session, so
+importing the same file twice gives two sessions.
+
+**Accepted version: 1.** Import reads version 1, with or without
+`title` on the nodes. A missing `title`, or a blank one, becomes
+`null`. A file with a higher version is refused.
+
+Import refuses the whole file, with a message, when any of these
+holds:
+
+- The text is not JSON, `format` is not `"pathfinders-session"`,
+  or `version` is missing or not a whole number of at least 1.
+- `session`, `nodes`, `edges` or `preferences` is missing or has
+  the wrong shape.
+- A node has no id, repeats an earlier id, has empty text, has a
+  `status` other than the three above, or has a `createdAt` that
+  is not ISO 8601 with a UTC offset.
+- An edge points at an id that is not in `nodes`, links an idea
+  to itself, or repeats an earlier edge.
+- The edges form a loop.
+- `rootNodeId` is `null` or not in `nodes`, or the root has a
+  parent.
+- Some idea cannot be reached from the root. The app never
+  writes one, and context assembly would take it for a second
+  root.
+- A preference has empty text or a bad `createdAt`.
+- The file is larger than 500 KB.
+
+What import keeps and what it does not:
+
+- It keeps the text, title, status and parents of every idea,
+  the session title, and the preferences.
+- It writes the ideas one at a time, each after all its parents.
+  Each idea gets a new `createdAt`. Oldest comes first among the
+  ideas that are ready, so the original order holds as far as
+  parents allow, but the times themselves do not.
+- The database function that adds ideas cannot set a status, so
+  import sets accepted and rejected ideas afterwards.
+- Import writes in many steps. If one fails, it deletes the new
+  session so no half-built session is left.
 
 ## Versions
 

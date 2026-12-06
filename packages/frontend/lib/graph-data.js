@@ -1,5 +1,6 @@
 import "server-only";
 import { NODE_STATUSES } from "./node-status";
+import { orderIdeas } from "./session-import-order";
 import { createClient } from "./supabase-server";
 
 // The columns that toFlowNode reads.
@@ -490,6 +491,61 @@ function findSubtree(liveIds, edges, nodeId) {
     }
   }
   return [...toDelete];
+}
+
+// builds a new session from what parseSessionFile gives back (us-11)
+// it always makes a new session for the signed in user and never
+// touches one that exists
+// this is a lot of separate writes, so if one fails the new session
+// is deleted again and nobody is left with half a graph
+export async function importSession(parsed) {
+  const root = parsed.nodes.find(
+    (node) => node.id === parsed.rootNodeId
+  );
+  const { session, rootNode } = await createSession(
+    root.content,
+    parsed.title
+  );
+
+  try {
+    // the ids in the file mean nothing here, this maps each one to
+    // the id the database gave the idea
+    const newIds = new Map([[root.id, rootNode.id]]);
+    if (root.status !== "pending") {
+      await updateNodeStatus(rootNode.id, root.status);
+    }
+
+    for (const { node, parentIds } of orderIdeas(parsed)) {
+      const added = await addChildren(
+        session.id,
+        parentIds.map((id) => newIds.get(id)),
+        [node.content],
+        [node.title]
+      );
+      const newId = added.nodes[0].id;
+      newIds.set(node.id, newId);
+
+      // the function can't set a status, so it's patched after
+      if (node.status !== "pending") {
+        await updateNodeStatus(newId, node.status);
+      }
+    }
+
+    const preferences = [...parsed.preferences].sort(
+      (a, b) =>
+        Date.parse(a.createdAt) - Date.parse(b.createdAt)
+    );
+    for (const preference of preferences) {
+      await addPreference(session.id, preference.content);
+    }
+  } catch (error) {
+    // the original error is the useful one, so a failed cleanup
+    // doesn't replace it
+    await deleteSession(session.id).catch(() => {});
+    throw error;
+  }
+
+  return session;
 }
 
 export async function deleteSubtree(sessionId, nodeId) {

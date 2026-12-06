@@ -291,7 +291,7 @@ Deleted sessions and nodes are marked, not removed.
 | US-08      | FR-08 (Preferences)  | [actions.js:65](../packages/frontend/app/sessions/actions.js#L65)                    | Implemented |
 | US-09      | FR-09 (Rename)       | [actions.js:44](../packages/frontend/app/sessions/actions.js#L44)                    | Implemented |
 | US-10      | FR-10 (Export)       | [session-export.js:29](../packages/frontend/lib/session-export.js#L29)               | Implemented |
-| US-11      | FR-11 (Import)       | Not started                                                                          | Planned     |
+| US-11      | FR-11 (Import)       | [graph-data.js:501](../packages/frontend/lib/graph-data.js#L501)                     | Implemented |
 | US-12      | FR-12 (Merge nodes)  | Not started                                                                          | Planned     |
 
 ---
