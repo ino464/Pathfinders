@@ -81,8 +81,8 @@
   --radius-md: 8px;
 
   --font-sans:
-    system-ui, -apple-system, "Segoe UI", Roboto, Helvetica,
-    Arial, sans-serif;
+    var(--font-dm-sans), system-ui, -apple-system, "Segoe UI",
+    Roboto, Helvetica, Arial, sans-serif;
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
@@ -299,10 +299,13 @@ h6 {
   font-size: var(--text-base);
 }
 
+/* code shows in the app's font too, so every piece of text is
+   DM Sans */
 code {
   padding: 0.1em 0.35em;
   border-radius: var(--radius-sm);
   background: var(--color-surface-raised);
+  font-family: var(--font-sans);
   font-size: var(--text-sm);
 }
 
