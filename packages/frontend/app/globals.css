@@ -27,6 +27,17 @@
   --color-accepted-bg: #f0fdf4;
   --color-rejected-bg: #fef2f2;
 
+  /* selection, pending and error states */
+  --color-selected: var(--color-accent);
+  --color-selected-ring: var(--color-accent-soft);
+  --color-multi-selected: #7c3aed;
+  --color-multi-selected-ring: #ddd6fe;
+  --color-pending: #d97706;
+  --color-pending-soft: #fef3c7;
+  --color-error: var(--color-rejected);
+  --color-error-bg: #fef2f2;
+  --color-error-border: #fecaca;
+
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
