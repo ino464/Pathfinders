@@ -25,6 +25,7 @@ const {
   updateNodeStatus,
   updateNodeContent,
   deleteSubtree,
+  importSession,
   listPreferences,
   addPreference,
   removePreference,
@@ -1258,6 +1259,257 @@ describe("countChatTurnsSince", () => {
     await expect(
       countChatTurnsSince("2026-11-13T11:00:00.000Z")
     ).rejects.toBe(failure);
+  });
+});
+
+function idea(id, minute, status = "pending", title = null) {
+  return {
+    id,
+    title,
+    content: `idea ${id}`,
+    status,
+    createdAt: `2026-11-01T10:0${minute}:00+00:00`
+  };
+}
+
+// what parseSessionFile gives back: a is the root, b and c are its
+// children and d merges b and c
+function parsedFile() {
+  return {
+    title: "Trip ideas",
+    rootNodeId: "a",
+    nodes: [
+      idea("d", 3),
+      idea("c", 2, "rejected"),
+      idea("a", 0),
+      idea("b", 1, "accepted", "Coast")
+    ],
+    edges: [
+      { parentId: "a", childId: "b" },
+      { parentId: "a", childId: "c" },
+      { parentId: "b", childId: "d" },
+      { parentId: "c", childId: "d" }
+    ],
+    preferences: [
+      {
+        content: "Over $500",
+        createdAt: "2026-11-01T09:30:00+00:00"
+      },
+      {
+        content: "Under $500",
+        createdAt: "2026-11-01T09:00:00+00:00"
+      }
+    ]
+  };
+}
+
+function created(id) {
+  return {
+    data: {
+      nodes: [
+        {
+          id,
+          content: "x",
+          title: null,
+          status: "pending",
+          position_x: null,
+          position_y: null
+        }
+      ],
+      edges: []
+    },
+    error: null
+  };
+}
+
+function statusRow(id) {
+  return {
+    data: { id, content: "x", status: "x" },
+    error: null
+  };
+}
+
+describe("importSession", () => {
+  function importClient(overrides = {}) {
+    return fakeClient({
+      results: {
+        sessions: [
+          {
+            data: { id: "s1", root_node_id: null },
+            error: null
+          },
+          {
+            data: { id: "s1", root_node_id: "n-a" },
+            error: null
+          }
+        ],
+        // the root insert, then one update for each idea that is
+        // not pending: b and c
+        nodes: [
+          { data: { id: "n-a" }, error: null },
+          statusRow("n-b"),
+          statusRow("n-c")
+        ],
+        rpc: [created("n-b"), created("n-c"), created("n-d")],
+        preferences: [
+          { data: { id: "p1" }, error: null },
+          { data: { id: "p2" }, error: null }
+        ],
+        ...overrides
+      }
+    });
+  }
+
+  test("makes a new session for the signed in user", async () => {
+    fake.client = importClient();
+
+    const session = await importSession(parsedFile());
+
+    expect(session.id).toBe("s1");
+    const [sessionInsert, rootInsert] = fake.client.calls;
+    expect(sessionInsert.ops[0]).toEqual([
+      "insert",
+      { user_id: "user-1", title: "Trip ideas" }
+    ]);
+    expect(rootInsert.ops[0]).toEqual([
+      "insert",
+      { session_id: "s1", content: "idea a" }
+    ]);
+  });
+
+  test("writes each idea after its parents, with the new ids", async () => {
+    fake.client = importClient();
+
+    await importSession(parsedFile());
+
+    const rpcCalls = fake.client.calls.filter(
+      (call) => call.rpc
+    );
+    expect(rpcCalls.map((call) => call.args)).toEqual([
+      {
+        p_session_id: "s1",
+        p_parent_node_ids: ["n-a"],
+        p_contents: ["idea b"],
+        p_titles: ["Coast"]
+      },
+      {
+        p_session_id: "s1",
+        p_parent_node_ids: ["n-a"],
+        p_contents: ["idea c"],
+        p_titles: [null]
+      },
+      {
+        p_session_id: "s1",
+        p_parent_node_ids: ["n-b", "n-c"],
+        p_contents: ["idea d"],
+        p_titles: [null]
+      }
+    ]);
+  });
+
+  test("restores accepted and rejected, and nothing else", async () => {
+    fake.client = importClient();
+
+    await importSession(parsedFile());
+
+    const updates = fake.client.calls
+      .filter((call) => call.table === "nodes")
+      .map((call) => call.ops.slice(0, 2))
+      .filter(([[op]]) => op === "update");
+    expect(updates).toEqual([
+      [
+        ["update", { status: "accepted" }],
+        ["eq", "id", "n-b"]
+      ],
+      [
+        ["update", { status: "rejected" }],
+        ["eq", "id", "n-c"]
+      ]
+    ]);
+  });
+
+  test("adds the preferences oldest first", async () => {
+    fake.client = importClient();
+
+    await importSession(parsedFile());
+
+    const inserts = fake.client.calls
+      .filter((call) => call.table === "preferences")
+      .map((call) => call.ops[0]);
+    expect(inserts).toEqual([
+      ["insert", { session_id: "s1", content: "Under $500" }],
+      ["insert", { session_id: "s1", content: "Over $500" }]
+    ]);
+  });
+
+  test("handles a file with only a root", async () => {
+    fake.client = importClient();
+
+    await importSession({
+      title: null,
+      rootNodeId: "a",
+      nodes: [idea("a", 0)],
+      edges: [],
+      preferences: []
+    });
+
+    expect(fake.client.calls.some((call) => call.rpc)).toBe(
+      false
+    );
+  });
+
+  test("deletes the new session when a write fails", async () => {
+    const failure = new Error("write failed");
+    fake.client = importClient({
+      rpc: [created("n-b"), { data: null, error: failure }],
+      sessions: [
+        { data: { id: "s1", root_node_id: null }, error: null },
+        {
+          data: { id: "s1", root_node_id: "n-a" },
+          error: null
+        },
+        { data: { id: "s1" }, error: null }
+      ]
+    });
+
+    await expect(importSession(parsedFile())).rejects.toBe(
+      failure
+    );
+
+    const last = fake.client.calls.at(-1);
+    expect(last.table).toBe("sessions");
+    expect(last.ops[0]).toEqual([
+      "update",
+      { deleted_at: expect.any(String) }
+    ]);
+  });
+
+  test("still throws the original error when cleanup fails", async () => {
+    const failure = new Error("write failed");
+    fake.client = importClient({
+      rpc: [{ data: null, error: failure }],
+      sessions: [
+        { data: { id: "s1", root_node_id: null }, error: null },
+        {
+          data: { id: "s1", root_node_id: "n-a" },
+          error: null
+        },
+        { data: null, error: new Error("cleanup failed") }
+      ]
+    });
+
+    await expect(importSession(parsedFile())).rejects.toBe(
+      failure
+    );
+  });
+
+  test("makes nothing when nobody is signed in", async () => {
+    fake.client = fakeClient({ user: null });
+
+    await expect(importSession(parsedFile())).rejects.toThrow(
+      "Not signed in"
+    );
+    expect(fake.client.calls).toHaveLength(0);
   });
 });
 
