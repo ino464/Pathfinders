@@ -446,9 +446,17 @@ code {
   font-size: var(--text-sm);
 }
 
-.home-start__form input {
+.home-start__form input:not(.sr-only) {
   width: 100%;
   min-width: 0;
+}
+
+.home-start__form--import {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.home-start__form--import button {
+  justify-self: start;
 }
 
 @media (max-width: 720px) {
