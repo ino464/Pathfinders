@@ -460,8 +460,13 @@ code {
 }
 
 @media (max-width: 720px) {
-  .home-start {
+  .home-start,
+  .home-start__form {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-start__form button {
+    justify-self: start;
   }
 }
 
