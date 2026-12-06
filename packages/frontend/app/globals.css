@@ -244,6 +244,14 @@ a {
   overflow-y: auto;
 }
 
+/* Every block in the panel keeps its full height, so a tall panel
+   scrolls instead of squeezing its blocks. Without this the tools
+   block, which sets a min-height, shrinks to that height and its
+   forms spill out over the preferences below it. */
+.session-panel > * {
+  flex-shrink: 0;
+}
+
 .session-panel h2 {
   margin: 0 0 var(--space-2);
   font-size: var(--text-base);
