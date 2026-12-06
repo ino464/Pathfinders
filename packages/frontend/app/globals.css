@@ -459,6 +459,7 @@ code {
 
 .session-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   margin-bottom: 0;
   padding: 0;
@@ -485,7 +486,7 @@ code {
 .session-list__link {
   overflow: hidden;
   min-width: 0;
-  flex: 1 1 14rem;
+  flex: 1 1 10rem;
   color: var(--color-text);
   font-weight: 600;
   text-decoration: none;
@@ -498,17 +499,28 @@ code {
   text-decoration: underline;
 }
 
-.session-list__rename {
+.session-list__actions {
   display: flex;
   gap: var(--space-2);
   align-items: center;
+  margin-left: auto;
+}
+
+/* Rename swaps the name for a text box in the same place */
+.session-list__rename {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
 }
 
 .session-list__rename input {
-  width: 14rem;
+  flex: 1;
+  min-width: 0;
   min-height: var(--control-height-sm);
   padding: var(--space-1) var(--space-2);
-  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 .session-list__delete {

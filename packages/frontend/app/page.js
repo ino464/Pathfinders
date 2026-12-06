@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { CurrentUser } from "./current-user";
-import { DeleteSessionForm } from "./delete-session-form";
 import { ImportSessionForm } from "./import-session-form";
+import { SessionListItem } from "./session-list-item";
 import { listSessions } from "../lib/graph-data";
 import {
   createSessionAction,
@@ -42,37 +41,12 @@ export default async function Home() {
       ) : (
         <ul className="page__section session-list">
           {sessions.map((session) => (
-            <li key={session.id} className="session-list__item">
-              <Link
-                href={`/sessions/${session.id}`}
-                className="session-list__link">
-                {session.title ?? "Untitled session"}
-              </Link>
-              <form
-                action={renameSessionAction}
-                className="session-list__rename">
-                <input
-                  type="hidden"
-                  name="id"
-                  value={session.id}
-                />
-                <input
-                  name="title"
-                  aria-label="New title"
-                  defaultValue={session.title ?? ""}
-                  required
-                  maxLength={60}
-                />
-                <button type="submit" className="button--sm">
-                  Rename
-                </button>
-              </form>
-              <DeleteSessionForm
-                id={session.id}
-                title={session.title ?? "Untitled session"}
-                action={deleteSessionAction}
-              />
-            </li>
+            <SessionListItem
+              key={session.id}
+              session={session}
+              renameAction={renameSessionAction}
+              deleteAction={deleteSessionAction}
+            />
           ))}
         </ul>
       )}

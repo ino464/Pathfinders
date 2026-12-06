@@ -32,8 +32,11 @@ test("a signed-in user creates, renames and deletes a session", async ({
   const row = page.getByRole("listitem").filter({
     has: page.getByRole("link", { name: idea, exact: true })
   });
-  await row.getByLabel("New title").fill(renamed);
   await row.getByRole("button", { name: "Rename" }).click();
+  await page.getByLabel("New title").fill(renamed);
+  await page
+    .getByRole("button", { name: "Save", exact: true })
+    .click();
   const renamedLink = page.getByRole("link", {
     name: renamed,
     exact: true
