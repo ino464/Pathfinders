@@ -7,17 +7,27 @@ import {
 // them, with forms to add and remove them
 export function PreferencesPanel({ sessionId, preferences }) {
   return (
-    <section aria-labelledby="preferences-heading">
+    <section
+      aria-labelledby="preferences-heading"
+      className="preferences">
       <h2 id="preferences-heading">Preferences</h2>
-      <p>Every expansion in this session follows these.</p>
+      <p className="preferences__hint">
+        Every expansion in this session follows these.
+      </p>
       {preferences.length === 0 ? (
-        <p role="status">No preferences yet.</p>
+        <p role="status" className="preferences__hint">
+          No preferences yet.
+        </p>
       ) : (
-        <ul>
+        <ul className="preferences__list">
           {preferences.map((preference) => (
-            <li key={preference.id}>
+            <li
+              key={preference.id}
+              className="preferences__item">
               {preference.content}
-              <form action={removePreferenceAction}>
+              <form
+                action={removePreferenceAction}
+                className="preferences__remove">
                 <input
                   type="hidden"
                   name="sessionId"
@@ -28,13 +38,19 @@ export function PreferencesPanel({ sessionId, preferences }) {
                   name="id"
                   value={preference.id}
                 />
-                <button type="submit">Remove</button>
+                <button
+                  type="submit"
+                  className="button--ghost button--sm">
+                  Remove
+                </button>
               </form>
             </li>
           ))}
         </ul>
       )}
-      <form action={addPreferenceAction}>
+      <form
+        action={addPreferenceAction}
+        className="preferences__add">
         <input
           type="hidden"
           name="sessionId"

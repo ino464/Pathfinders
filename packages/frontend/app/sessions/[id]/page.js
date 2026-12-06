@@ -31,7 +31,10 @@ export default async function SessionPage({ params }) {
       <div className="session-page__bar">
         <h1>{session.title ?? "Untitled session"}</h1>
         {/* a plain link, so the browser downloads the file */}
-        <a href={`/sessions/${session.id}/export`} download>
+        <a
+          href={`/sessions/${session.id}/export`}
+          className="button button--sm"
+          download>
           Export
         </a>
       </div>

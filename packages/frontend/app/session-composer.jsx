@@ -63,7 +63,7 @@ export function SessionComposer({
         />
       </label>
       <button
-        className="session-composer__send"
+        className="session-composer__send button--primary"
         type="submit"
         disabled={
           disabled ||
