@@ -45,11 +45,9 @@ describe("ImportSessionForm", () => {
   });
 
   test("shows the reason a file was refused", async () => {
-    const action = vi
-      .fn()
-      .mockResolvedValue({
-        error: "This file is not valid JSON."
-      });
+    const action = vi.fn().mockResolvedValue({
+      error: "This file is not valid JSON."
+    });
     render(<ImportSessionForm action={action} />);
 
     submit();
