@@ -562,6 +562,20 @@ export function SessionGraph({ graph, sessionId, children }) {
           <Controls />
           <MiniMap zoomable pannable />
         </ReactFlow>
+        {/* An error floats over the bottom of the canvas, so
+            the panel and the canvas do not move when it appears
+            or goes (#110) */}
+        {error && (
+          <div className="session-graph__toast">
+            <p role="alert">{error}</p>
+            <button
+              type="button"
+              aria-label="Dismiss error"
+              onClick={() => setError(null)}>
+              ×
+            </button>
+          </div>
+        )}
       </div>
       <div className="session-panel">
         <div
@@ -682,7 +696,6 @@ export function SessionGraph({ graph, sessionId, children }) {
             }>
             Delete branch
           </button>
-          {error && <p role="alert">{error}</p>}
         </div>
         {children}
       </div>

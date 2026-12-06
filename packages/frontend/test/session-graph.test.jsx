@@ -539,6 +539,29 @@ describe("SessionGraph selection", () => {
     );
   });
 
+  // the error floats over the canvas and can be dismissed (#110)
+  test("a brainstorm error sits on the canvas and can be dismissed", async () => {
+    fake.requestBrainstorm = vi.fn(async () => {
+      throw new Error("The model request failed.");
+    });
+    renderGraph();
+
+    clickIdea("Tacos");
+    selectBrainstormMode();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Send" })
+    );
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.closest(".session-graph")).toBeTruthy();
+    expect(alert.closest(".session-panel")).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Dismiss error" })
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   test("a chat turn sends the selected node and leaves the canvas unchanged", async () => {
     renderGraph();
     clickIdea("Tacos");

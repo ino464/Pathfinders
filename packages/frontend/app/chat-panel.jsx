@@ -35,8 +35,17 @@ export function ChatPanel({
           ))}
         </ol>
       )}
-      {isPending && <p role="status">Thinking…</p>}
-      {error && <p role="alert">{error}</p>}
+      {/* the status line keeps room for two lines, so a reply
+          in progress or an error does not push the tools below
+          it down (#110) */}
+      <div className="chat-panel__status">
+        {isPending && <p role="status">Thinking…</p>}
+        {error && (
+          <p role="alert" title={error}>
+            {error}
+          </p>
+        )}
+      </div>
     </section>
   );
 }
