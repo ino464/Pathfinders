@@ -1,45 +1,64 @@
 :root {
-  --color-text: #171717;
-  --color-text-muted: #4b5563;
-  --color-bg: #ffffff;
-  --color-surface: #ffffff;
-  --color-border: #d1d5db;
-  --color-border-strong: #9ca3af;
-  --color-accent: #2563eb;
-  --color-accent-soft: #bfdbfe;
-  --color-edge: #6b7280;
-  --color-accepted: #15803d;
-  --color-rejected: #b91c1c;
+  color-scheme: dark;
 
-  /* canvas (#110): names follow the --color-* pattern above, so
-     they can be renamed in one place when the shared tokens
-     land */
+  /* the brand palette: #1f1f1f, #ffffff and #509deb */
+  --color-bg: #1f1f1f;
+  --color-text: #ffffff;
+  --color-accent: #509deb;
+  --color-on-accent: #1f1f1f;
+  --color-accent-hover: #6aaef0;
+  --color-accent-active: #3d8ce0;
+  --color-accent-soft: #2d3946;
+  --color-accent-ring: rgba(80, 157, 235, 0.45);
 
-  /* canvas surface and node cards */
-  --color-canvas-bg: #f9fafb;
-  --color-canvas-dot: #d1d5db;
-  --color-panel-bg: #ffffff;
-  --color-node-bg: #ffffff;
-  --color-node-border: #d1d5db;
-  --color-node-text-muted: #6b7280;
-  --color-accepted-bg: #f0fdf4;
-  --color-rejected-bg: #fef2f2;
+  /* surfaces from darkest to lightest */
+  --color-canvas-bg: #191919;
+  --color-input-bg: #1a1a1a;
+  --color-surface: #262626;
+  --color-node-bg: #2a2a2a;
+  --color-surface-raised: #2e2e2e;
+  --color-surface-hover: #383838;
+  --color-panel-bg: var(--color-surface);
 
-  /* selection, pending and error states */
+  --color-text-muted: #a3a3a3;
+  --color-text-subtle: #8f8f8f;
+  --color-border: #383838;
+  --color-border-strong: #737373;
+  --color-node-border: #404040;
+
+  /* idea status, selection, pending and error states */
+  --color-accepted: #4ade80;
+  --color-accepted-bg: #2e4034;
+  --color-rejected: #f87171;
+  --color-rejected-bg: #433333;
+  --color-on-status: var(--color-on-accent);
   --color-selected: var(--color-accent);
-  --color-selected-ring: var(--color-accent-soft);
-  --color-multi-selected: #7c3aed;
-  --color-multi-selected-ring: #ddd6fe;
-  --color-pending: #d97706;
-  --color-pending-soft: #fef3c7;
+  --color-selected-ring: var(--color-accent-ring);
+  --color-multi-selected: #a78bfa;
+  --color-multi-selected-ring: rgba(167, 139, 250, 0.45);
+  --color-pending: #fbbf24;
+  --color-pending-soft: rgba(251, 191, 36, 0.35);
   --color-error: var(--color-rejected);
-  --color-error-bg: #fef2f2;
-  --color-error-border: #fecaca;
+  --color-error-bg: #3a2c2c;
+  --color-error-border: #704040;
+  --color-danger: var(--color-rejected);
+  --color-danger-soft: #483232;
+
+  /* canvas and chat */
+  --color-edge: #737373;
+  --color-canvas-dot: #333333;
+  --color-minimap-node: #4a4a4a;
+  --color-minimap-mask: rgba(0, 0, 0, 0.55);
+  --color-chat-user-bg: var(--color-accent-soft);
+  --color-chat-assistant-bg: var(--color-surface-raised);
 
   /* shadows, radii, layering and layout sizes */
-  --shadow-node: 0 1px 2px rgba(0, 0, 0, 0.06);
-  --shadow-node-hover: 0 2px 6px rgba(0, 0, 0, 0.1);
-  --shadow-overlay: 0 4px 12px rgba(0, 0, 0, 0.12);
+  --shadow-node: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-node-hover: 0 4px 12px rgba(0, 0, 0, 0.5);
+  --shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.55);
+
+  --control-height: 2.25rem;
+  --control-height-sm: 1.875rem;
 
   --radius-lg: 12px;
   --radius-pill: 999px;
@@ -329,7 +348,7 @@ a {
   margin-right: var(--space-2);
   border-radius: var(--radius-pill);
   background: var(--color-multi-selected);
-  color: var(--color-node-bg);
+  color: var(--color-on-status);
   font-size: var(--text-xs);
   font-weight: 700;
   line-height: 1.3rem;
@@ -453,7 +472,7 @@ a {
   padding: 0 var(--space-2);
   border-radius: var(--radius-pill);
   background: var(--color-pending);
-  color: var(--color-node-bg);
+  color: var(--color-on-status);
   font-size: var(--text-xs);
   font-weight: 600;
   line-height: 1.2rem;
@@ -468,7 +487,7 @@ a {
   padding: 0 var(--space-1);
   border-radius: var(--radius-pill);
   background: var(--color-multi-selected);
-  color: var(--color-node-bg);
+  color: var(--color-on-status);
   font-size: var(--text-xs);
   font-weight: 700;
   line-height: 1.3rem;
@@ -499,7 +518,7 @@ a {
   right: var(--space-2);
   padding: 0 var(--space-2);
   border-radius: var(--radius-pill);
-  color: var(--color-node-bg);
+  color: var(--color-on-status);
   font-size: var(--text-xs);
   font-weight: 600;
   line-height: 1.2rem;
@@ -680,7 +699,7 @@ a {
 }
 
 .chat-panel__turn--user {
-  background: var(--color-canvas-bg);
+  background: var(--color-chat-user-bg);
 }
 
 .chat-panel__turn--assistant {
