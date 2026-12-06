@@ -20,16 +20,19 @@ sign-in card (`packages/frontend/app/auth-choice.js`):
 
 Once they sign in, they land on the app at `/`.
 
-Returning visitors who already have a valid session cookie skip
-the choice: opening `/login` sends them straight to `/`.
-`@supabase/ssr` keeps the session in a cookie, and
-`packages/frontend/proxy.js` checks it on every page request
-with `getClaims()`, which verifies the token and refreshes it
-when it expires. The proxy makes both redirects and leaves
-`/auth/callback` and `/api/*` alone. Signing out also returns
-the person to `/login`. `packages/frontend/app/auth-provider.js`
-holds the signed-in user and exposes every sign-in action to the
-rest of the app through `useAuth()`.
+Returning visitors signed in to an account skip the choice:
+opening `/login` sends them straight to `/`. A guest can still
+open `/login`, from the **Log in** link the header shows them in
+place of **Account**. The card then leaves out "Continue as
+guest" and links back to their sessions. `@supabase/ssr` keeps
+the session in a cookie, and `packages/frontend/proxy.js` checks
+it on every page request with `getClaims()`, which verifies the
+token and refreshes it when it expires. The proxy makes both
+redirects and leaves `/auth/callback` and `/api/*` alone.
+Signing out also returns the person to `/login`.
+`packages/frontend/app/auth-provider.js` holds the signed-in
+user and exposes every sign-in action to the rest of the app
+through `useAuth()`.
 
 ## Guests
 
@@ -111,8 +114,9 @@ under Authentication, URL Configuration.
 ## The account page
 
 `/account` (`packages/frontend/app/account/`) shows who is
-signed in and how. The home page and each session page link to
-it.
+signed in and how. The header links to it on the home page and
+each session page. A guest sees **Log in** there instead, but
+can still open `/account`.
 
 - **Signed in as** shows the email, or "Guest".
 - **Sign-in methods** lists the providers in `user.identities`:
@@ -123,8 +127,9 @@ it.
   an account" instead, for the reason in the Guests section.
 
 A guest upgrades by signing in or creating an account through
-that button. There is no separate upgrade path: the app does not
-call `updateUser({ email })` or `linkIdentity` on the guest. The
+that button or the header's **Log in** link. There is no
+separate upgrade path: the app does not call
+`updateUser({ email })` or `linkIdentity` on the guest. The
 guest's sessions move to the account, as the next section
 describes.
 
