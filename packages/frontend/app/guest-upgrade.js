@@ -16,7 +16,7 @@ export function GuestUpgrade() {
 
   return (
     <AuthChoice
-      title="Save your work"
+      initialMode="sign-up"
       allowGuest={false}
       onCancel={() => setOpen(false)}
     />

@@ -388,6 +388,154 @@ code {
   font-size: var(--text-sm);
 }
 
+/* Sign-in and the password reset show one card in the middle of
+   the page, like most sign-in screens */
+.auth-page {
+  display: grid;
+  place-items: center;
+  min-height: calc(100dvh - var(--header-height));
+  padding: var(--space-6) var(--space-4);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 24rem;
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-overlay);
+}
+
+.auth-card__header {
+  margin-bottom: var(--space-5);
+  text-align: center;
+}
+
+.auth-card__brand {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.auth-card__tagline {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.auth-card__title {
+  margin-bottom: var(--space-4);
+  font-size: var(--text-lg);
+}
+
+.auth-card > .form-alert {
+  margin-bottom: var(--space-4);
+}
+
+.auth-card__loading {
+  margin: 0;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.brand-mark {
+  flex-shrink: 0;
+  color: var(--color-accent);
+}
+
+.auth-choice {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 24rem;
+}
+
+.auth-choice__alternatives {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.auth-choice__switch {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.auth-choice__cancel {
+  justify-self: center;
+  font-size: var(--text-sm);
+}
+
+.auth-divider {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  flex: 1;
+  height: 1px;
+  background: var(--color-border);
+  content: "";
+}
+
+.email-form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.email-form h2 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-lg);
+}
+
+.email-form .button--primary {
+  margin-top: var(--space-1);
+}
+
+.email-form__forgot {
+  justify-self: end;
+  font-size: var(--text-sm);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.field input {
+  width: 100%;
+}
+
+.form-alert,
+.form-status {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+.form-alert {
+  border-color: var(--color-error-border);
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.form-status {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
 /* The session page fills the window below the header. The
    canvas takes the free width and the tools sit in a panel on
    its right (#110). */

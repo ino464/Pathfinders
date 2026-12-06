@@ -100,4 +100,38 @@ describe("EmailForm", () => {
     expect(screen.getByLabelText("Email")).toBeTruthy();
     expect(screen.queryByLabelText("Password")).toBeNull();
   });
+
+  test("shows its children between the fields and the submit button", () => {
+    const onSubmit = vi.fn();
+    render(
+      <EmailForm
+        title="Sign in"
+        submitLabel="Sign in"
+        onSubmit={onSubmit}>
+        <button type="button">Forgot password?</button>
+      </EmailForm>
+    );
+
+    const extra = screen.getByRole("button", {
+      name: "Forgot password?"
+    });
+    const password = screen.getByLabelText("Password");
+    const submit = screen.getByRole("button", {
+      name: "Sign in"
+    });
+
+    expect(extra.closest("form")).toBe(submit.closest("form"));
+    expect(
+      password.compareDocumentPosition(extra) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      extra.compareDocumentPosition(submit) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+
+    fireEvent.click(extra);
+
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
 });

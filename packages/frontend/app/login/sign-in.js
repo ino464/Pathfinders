@@ -13,7 +13,9 @@ export function SignIn() {
     if (user) router.replace("/");
   }, [user, router]);
 
-  if (loading || user) return <p>Loading…</p>;
+  if (loading || user) {
+    return <p className="auth-card__loading">Loading…</p>;
+  }
 
   return <AuthChoice />;
 }

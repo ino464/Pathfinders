@@ -3,9 +3,6 @@ import { recordGuest, testAccount } from "./support.js";
 
 async function signInWithEmail(page, email, password) {
   await page.goto("/login");
-  await page
-    .getByRole("button", { name: "Sign in with email" })
-    .click();
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page
