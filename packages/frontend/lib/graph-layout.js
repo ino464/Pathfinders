@@ -1,10 +1,12 @@
 import { graphlib, layout } from "@dagrejs/dagre";
 
-// Matches .session-node in app/globals.css: 180px wide, 0.75rem
-// padding, 1px border, 0.875rem text with a 1.3 line height.
-export const NODE_WIDTH = 180;
+// Matches .session-node in app/globals.css: 200px wide, 0.75rem
+// padding, 1px top and bottom border, 0.9375rem (15px) text with
+// a 1.3 line height. The wider, larger card keeps titles readable
+// at the zoom a twenty-idea graph needs (#110).
+export const NODE_WIDTH = 200;
 const PADDING_AND_BORDER = 2 * 12 + 2 * 1;
-const LINE_HEIGHT = 14 * 1.3;
+const LINE_HEIGHT = 15 * 1.3;
 // Fewer characters than fit, because words wrap early.
 const CHARS_PER_LINE = 20;
 
@@ -29,9 +31,19 @@ export function estimateHeight(content) {
 // gives each node a position, left to right from the root.
 // Stored positions are ignored: the layout is computed on every
 // load (#70).
+// Space between cards in one column, and between columns. Tight
+// enough that a twenty-idea graph fits at a readable zoom, with
+// room between columns for the edges to turn (#110).
+export const NODE_GAP = 20;
+export const RANK_GAP = 80;
+
 export function layoutGraph({ nodes, edges }) {
   const graph = new graphlib.Graph();
-  graph.setGraph({ rankdir: "LR", nodesep: 30, ranksep: 100 });
+  graph.setGraph({
+    rankdir: "LR",
+    nodesep: NODE_GAP,
+    ranksep: RANK_GAP
+  });
   graph.setDefaultEdgeLabel(() => ({}));
 
   for (const node of nodes) {

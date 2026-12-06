@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  NODE_GAP,
   NODE_WIDTH,
   estimateHeight,
   layoutGraph,
@@ -53,6 +54,38 @@ const long =
   "topics and upcoming tasks, updating it daily.";
 
 describe("layoutGraph", () => {
+  // A twenty-one idea graph (a root, four children, sixteen
+  // grandchildren with short titles) fits a 1450x900 canvas at the
+  // fit's lowest zoom, 0.7, so its text stays readable (#110).
+  test("a twenty-one idea graph fits a desktop canvas at a readable zoom", () => {
+    const contents = { root: "Dinner" };
+    const pairs = [];
+    for (let i = 0; i < 4; i++) {
+      contents[`c${i}`] = `Branch idea number ${i}`;
+      pairs.push(["root", `c${i}`]);
+      for (let j = 0; j < 4; j++) {
+        contents[`c${i}${j}`] = `Leaf idea ${i}-${j}`;
+        pairs.push([`c${i}`, `c${i}${j}`]);
+      }
+    }
+    const boxes = layoutGraph(
+      sessionGraph(contents, pairs)
+    ).nodes.map(box);
+    const width =
+      Math.max(...boxes.map((b) => b.right)) -
+      Math.min(...boxes.map((b) => b.left));
+    const height =
+      Math.max(...boxes.map((b) => b.bottom)) -
+      Math.min(...boxes.map((b) => b.top));
+    const zoom = Math.min(
+      1450 / (width * 1.1),
+      900 / (height * 1.1)
+    );
+
+    expect(boxes).toHaveLength(21);
+    expect(zoom).toBeGreaterThanOrEqual(0.7);
+  });
+
   test("returns an empty graph unchanged", () => {
     expect(layoutGraph({ nodes: [], edges: [] })).toEqual({
       nodes: [],
@@ -199,7 +232,9 @@ describe("layoutGraph with titles (#90)", () => {
       nodes.A.position.y - nodes.B.position.y
     );
 
-    expect(gap).toBeCloseTo(estimateHeight("Short title") + 30);
+    expect(gap).toBeCloseTo(
+      estimateHeight("Short title") + NODE_GAP
+    );
   });
 
   test("sizes a node without a title from its content", () => {
@@ -216,7 +251,7 @@ describe("layoutGraph with titles (#90)", () => {
       nodes.A.position.y - nodes.B.position.y
     );
 
-    expect(gap).toBeCloseTo(estimateHeight(long) + 30);
+    expect(gap).toBeCloseTo(estimateHeight(long) + NODE_GAP);
   });
 });
 

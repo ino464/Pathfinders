@@ -107,7 +107,14 @@ function SessionNode({ data, selected }) {
 
 const nodeTypes = { session: SessionNode };
 
-const FIT_VIEW_OPTIONS = { padding: 0.25 };
+// A fit never zooms out so far that card text drops below about
+// 10px, or zooms a small graph in past life size. A graph too big
+// for that is centred, and the rest is a pan away (#110).
+const FIT_VIEW_OPTIONS = {
+  padding: 0.1,
+  minZoom: 0.7,
+  maxZoom: 1.1
+};
 
 // children go at the bottom of the side panel, under the
 // selection tools, so the page can add its own panels there
@@ -123,7 +130,7 @@ export function SessionGraph({ graph, sessionId, children }) {
     canvasGraph.edges
   );
   const flowRef = useRef(null);
-  const [fitRequest, setFitRequest] = useState(0);
+  const [fitRequest, setFitRequest] = useState(null);
   const [isExpanding, setIsExpanding] = useState(false);
   const [isChatting, setIsChatting] = useState(false);
   // the ideas the model is working from, and what it is doing,
@@ -243,22 +250,28 @@ export function SessionGraph({ graph, sessionId, children }) {
     );
   }
 
-  // New ideas can land outside the view, so the view fits the
-  // whole graph again after ideas are added (#124). The fit runs
+  // New ideas can land outside the view, so the view fits them
+  // and the ideas they came from after they are added (#124,
+  // #110). Fitting the whole graph would shrink a large one until
+  // its text is unreadable. The fit runs
   // after React commits the new nodes: called earlier, React Flow
   // can fit the old graph. React Flow then waits until it has
   // measured the new nodes. A like, an edit or a selection change
   // does not move the view.
   useEffect(() => {
-    if (fitRequest === 0) return;
+    if (fitRequest === null) return;
     flowRef.current?.fitView({
       ...FIT_VIEW_OPTIONS,
+      nodes: fitRequest.ids.map((id) => ({ id })),
       duration: 300
     });
   }, [fitRequest]);
 
-  function fitNewIdeas() {
-    setFitRequest((count) => count + 1);
+  // a new object each time, so the same ids still trigger a fit
+  function fitNewIdeas(addedNodes, parentIds) {
+    setFitRequest({
+      ids: [...parentIds, ...addedNodes.map((node) => node.id)]
+    });
   }
 
   // Creates new ideas from the one to four selected nodes. With
@@ -286,7 +299,10 @@ export function SessionGraph({ graph, sessionId, children }) {
       });
       setNodes(nextGraph.nodes);
       setEdges(nextGraph.edges);
-      fitNewIdeas();
+      fitNewIdeas(
+        expansion.nodes,
+        selectedNodes.map((node) => node.id)
+      );
     } catch (err) {
       setError(err.message ?? "The expansion failed.");
     } finally {
@@ -462,7 +478,7 @@ export function SessionGraph({ graph, sessionId, children }) {
       });
       setNodes(nextGraph.nodes);
       setEdges(nextGraph.edges);
-      fitNewIdeas();
+      fitNewIdeas(addition.nodes, [selectedNode.id]);
       setChildText("");
     } catch (err) {
       setError(err.message ?? "The child could not be added.");
@@ -519,7 +535,7 @@ export function SessionGraph({ graph, sessionId, children }) {
       <div
         className="session-graph"
         aria-busy={pendingWork !== null}>
-        {onlyRoot && !pendingWork && (
+        {onlyRoot && !pendingWork && !error && (
           <div className="session-graph__empty">
             <p>
               <strong>Only the starting idea so far.</strong>{" "}
@@ -562,7 +578,7 @@ export function SessionGraph({ graph, sessionId, children }) {
           <Controls />
           <MiniMap zoomable pannable />
         </ReactFlow>
-        {/* An error floats over the bottom of the canvas, so
+        {/* An error floats over the top of the canvas, so
             the panel and the canvas do not move when it appears
             or goes (#110) */}
         {error && (
