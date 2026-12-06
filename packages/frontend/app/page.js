@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { CurrentUser } from "./current-user";
 import { DeleteSessionForm } from "./delete-session-form";
+import { ImportSessionForm } from "./import-session-form";
 import { listSessions } from "../lib/graph-data";
 import {
   createSessionAction,
   deleteSessionAction,
+  importSessionAction,
   renameSessionAction
 } from "./sessions/actions";
 
@@ -21,6 +23,7 @@ export default async function Home() {
         <input id="idea" name="idea" required maxLength={500} />
         <button type="submit">Start brainstorming</button>
       </form>
+      <ImportSessionForm action={importSessionAction} />
 
       {sessions.length === 0 ? (
         <p role="status">

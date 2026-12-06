@@ -6,9 +6,18 @@ import {
   addPreference,
   createSession,
   deleteSession,
+  importSession,
   removePreference,
   renameSession
 } from "../../lib/graph-data";
+import {
+  ImportError,
+  parseSessionFile
+} from "../../lib/session-import";
+
+// next turns away a server action body over 1 MB, so stay well
+// under it and say why ourselves
+const MAX_IMPORT_BYTES = 500_000;
 
 const MAX_IDEA_LENGTH = 500;
 const MAX_TITLE_LENGTH = 60;
@@ -37,6 +46,42 @@ export async function createSessionAction(formData) {
   );
 
   // redirect throws, so keep it outside any try/catch
+  redirect(`/sessions/${session.id}`);
+}
+
+// reads an uploaded export file into a new session and opens it
+// previousState is there because useActionState passes it first
+// it returns { error } for a file we turn down, so the form can show why
+export async function importSessionAction(
+  previousState,
+  formData
+) {
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) {
+    return { error: "Choose a session file to import." };
+  }
+  if (file.size > MAX_IMPORT_BYTES) {
+    return {
+      error:
+        "This file is too big. Session files are under 500 KB."
+    };
+  }
+
+  let session;
+  try {
+    session = await importSession(
+      parseSessionFile(await file.text())
+    );
+  } catch (error) {
+    if (error instanceof ImportError) {
+      return { error: error.message };
+    }
+    // a database problem isn't the file's fault, so don't blame it
+    console.error(error);
+    return { error: "Something went wrong. Please try again." };
+  }
+
+  // redirect throws, so keep it outside the try/catch
   redirect(`/sessions/${session.id}`);
 }
 
