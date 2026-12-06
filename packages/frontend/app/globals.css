@@ -337,8 +337,29 @@ a {
 
 .session-graph__selection label {
   display: flex;
+  flex: 1;
   gap: var(--space-2);
   align-items: center;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* in the narrow side panel an input takes the room its row has
+   left (#110) */
+.session-graph__selection label input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* the composer stacks its mode buttons, message and Send button,
+   instead of sharing one row like the edit forms (#110) */
+.session-graph__selection .session-composer {
+  display: grid;
+  align-items: stretch;
+}
+
+.session-composer__send {
+  justify-self: end;
 }
 
 .session-graph__selection > button {
@@ -568,6 +589,13 @@ a {
 .session-composer__message textarea {
   width: 100%;
   resize: vertical;
+}
+
+/* a smaller minimap covers fewer cards in the bottom-right
+   corner (#110) */
+.session-graph .react-flow__minimap svg {
+  width: 140px;
+  height: 96px;
 }
 
 .session-graph .react-flow__edge-path {

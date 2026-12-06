@@ -595,6 +595,33 @@ describe("SessionGraph selection", () => {
 // graph after ideas are added, and only then (#124)
 // a session with only its starting idea says how to grow it
 // (#110)
+// the canvas and the side panel sit side by side, and the page's
+// own panels go at the bottom of the side panel (#110)
+describe("SessionGraph layout", () => {
+  test("puts the page's panels under the tools in the side panel", () => {
+    render(
+      <SessionGraph graph={GRAPH} sessionId="session-1">
+        <section aria-label="Preferences">Preferences</section>
+      </SessionGraph>
+    );
+
+    const panel = document.querySelector(".session-panel");
+    expect(
+      screen
+        .getByRole("region", { name: "Preferences" })
+        .closest(".session-panel")
+    ).toBe(panel);
+    expect(panel.lastElementChild.textContent).toBe(
+      "Preferences"
+    );
+    expect(
+      document.querySelector(
+        ".session-workspace > .session-graph"
+      )
+    ).toBeTruthy();
+  });
+});
+
 describe("SessionGraph empty canvas", () => {
   test("a lone starting idea shows a hint that can select it", () => {
     render(
