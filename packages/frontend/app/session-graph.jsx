@@ -779,7 +779,10 @@ export function SessionGraph({ graph, sessionId, children }) {
                   )
                 }
                 disabled={!selectedNode || isBusy}>
-                ⚑
+                <span
+                  className="flag-toggle__dot"
+                  aria-hidden="true"
+                />
               </button>
             ))}
           </fieldset>

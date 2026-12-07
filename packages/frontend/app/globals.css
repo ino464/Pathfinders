@@ -1226,17 +1226,33 @@ code {
   color: var(--color-text-muted);
 }
 
+/* each marker is a dot in its status colour: green for liked,
+   red for disliked */
 .flag-toggle {
+  display: inline-grid;
+  place-items: center;
   min-width: 2rem;
   min-height: 2rem;
   padding: 0 var(--space-1);
   border: none;
   border-radius: var(--radius-sm);
   background: none;
-  font-size: var(--text-base);
   line-height: 1;
   opacity: 0.35;
   cursor: pointer;
+}
+
+.flag-toggle__dot {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.flag-toggle[aria-pressed="true"] .flag-toggle__dot {
+  box-shadow:
+    0 0 0 3px var(--color-surface),
+    0 0 0 5px currentColor;
 }
 
 .flag-toggle:hover:not(:disabled) {

@@ -289,6 +289,19 @@ describe("SessionGraph selection", () => {
     ]);
   });
 
+  // the markers are coloured dots, not flag symbols
+  test("the markers show dots", () => {
+    renderGraph();
+
+    for (const name of ["Flag as liked", "Flag as disliked"]) {
+      const button = screen.getByRole("button", { name });
+      expect(
+        button.querySelector(".flag-toggle__dot")
+      ).toBeTruthy();
+      expect(button.textContent).toBe("");
+    }
+  });
+
   test("a liked idea keeps its place on the canvas", async () => {
     // the saved node comes back with the stored position, which
     // is empty
