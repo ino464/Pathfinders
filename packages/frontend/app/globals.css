@@ -948,10 +948,14 @@ code {
   list-style: none;
 }
 
+/* each selected idea wraps onto as many lines as it needs, so
+   the full description shows in the panel */
 .session-graph__selected li {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+
+.session-graph__selected li + li {
+  margin-top: var(--space-1);
 }
 
 /* in a multi-node selection each line carries the number its card
@@ -1129,6 +1133,42 @@ code {
   display: block;
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+/* an open card shows its description under the title. The size,
+   line height and gap match nodeHeight in lib/graph-layout.js. */
+.session-node__description {
+  display: block;
+  margin-top: 8px;
+  color: var(--color-text-muted);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+/* the arrow has its own row at the bottom of a card with a
+   title, so it never covers the text. Its margin and height
+   match TOGGLE_HEIGHT in lib/graph-layout.js. */
+.session-node__toggle {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 16px;
+  min-height: 0;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 1.125rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.session-node__toggle:hover,
+.session-node__toggle:focus-visible {
+  background: var(--color-node-border);
+  color: var(--color-text);
 }
 
 /* the status flag sits on the card's top edge, so it adds no

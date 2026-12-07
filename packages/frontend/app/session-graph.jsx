@@ -18,8 +18,9 @@ import { requestChat } from "../lib/chat-client";
 import { requestBrainstorm } from "../lib/expand-client";
 import { highlightSelection } from "../lib/graph-highlight";
 import {
-  estimateHeight,
+  hasDescription,
   layoutGraph,
+  nodeHeight,
   nodeLabel,
   roundedPath,
   routePoints
@@ -146,6 +147,34 @@ function SessionNode({ data, selected }) {
       <span className="session-node__label">
         {nodeLabel(data)}
       </span>
+      {/* the arrow opens the full description under the title.
+          selectNode sees a click on it and does not change the
+          selection. */}
+      {hasDescription(data) && data.expanded && (
+        <span className="session-node__description">
+          {data.content}
+        </span>
+      )}
+      {hasDescription(data) && (
+        <button
+          type="button"
+          className="session-node__toggle nodrag nopan"
+          aria-expanded={Boolean(data.expanded)}
+          aria-label={
+            data.expanded
+              ? "Hide description"
+              : "Show description"
+          }
+          title={
+            data.expanded
+              ? "Hide description"
+              : "Show description"
+          }>
+          <span aria-hidden="true">
+            {data.expanded ? "▴" : "▾"}
+          </span>
+        </button>
+      )}
       {data.pendingLabel && (
         <span className="session-node__pending">
           {data.pendingLabel}
@@ -295,6 +324,12 @@ export function SessionGraph({ graph, sessionId, children }) {
   }
 
   function selectNode(event, node) {
+    // the arrow on a card opens its description and leaves the
+    // selection as it is
+    if (event.target.closest?.(".session-node__toggle")) {
+      toggleDescription(node.id);
+      return;
+    }
     clickNode(
       node.id,
       event.shiftKey || event.metaKey || event.ctrlKey
@@ -426,10 +461,41 @@ export function SessionGraph({ graph, sessionId, children }) {
     setNodes((currentNodes) =>
       currentNodes.map((node) =>
         node.id === updatedNode.id
-          ? { ...node, data: updatedNode.data }
+          ? { ...node, data: withOpenState(node, updatedNode) }
           : node
       )
     );
+  }
+
+  // The saved node comes from the server, which does not know
+  // whether its card is open. The card stays as it was.
+  function withOpenState(node, updatedNode) {
+    return {
+      ...updatedNode.data,
+      expanded: node.data.expanded
+    };
+  }
+
+  // Opens or closes a card's description. The card's height
+  // changes, so the layout runs again and the other cards move
+  // instead of being covered.
+  function toggleDescription(nodeId) {
+    const nextGraph = toCanvasGraph({
+      nodes: nodes.map((node) =>
+        node.id === nodeId
+          ? {
+              ...node,
+              data: {
+                ...node.data,
+                expanded: !node.data.expanded
+              }
+            }
+          : node
+      ),
+      edges
+    });
+    setNodes(nextGraph.nodes);
+    setEdges(nextGraph.edges);
   }
 
   // An edit can change a card's height, for example when the
@@ -443,8 +509,8 @@ export function SessionGraph({ graph, sessionId, children }) {
     );
     if (
       !current ||
-      estimateHeight(nodeLabel(current.data)) ===
-        estimateHeight(nodeLabel(updatedNode.data))
+      nodeHeight(current.data) ===
+        nodeHeight(withOpenState(current, updatedNode))
     ) {
       replaceNode(updatedNode);
       return;
@@ -453,7 +519,7 @@ export function SessionGraph({ graph, sessionId, children }) {
     const nextGraph = toCanvasGraph({
       nodes: nodes.map((node) =>
         node.id === updatedNode.id
-          ? { ...node, data: updatedNode.data }
+          ? { ...node, data: withOpenState(node, updatedNode) }
           : node
       ),
       edges

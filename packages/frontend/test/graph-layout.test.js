@@ -2,8 +2,10 @@ import { describe, expect, test } from "vitest";
 import {
   NODE_GAP,
   NODE_WIDTH,
+  TOGGLE_HEIGHT,
   estimateHeight,
   layoutGraph,
+  nodeHeight,
   nodeLabel,
   roundedPath,
   routePoints
@@ -31,8 +33,7 @@ function box(node) {
     left: node.position.x,
     right: node.position.x + NODE_WIDTH,
     top: node.position.y,
-    bottom:
-      node.position.y + estimateHeight(nodeLabel(node.data))
+    bottom: node.position.y + nodeHeight(node.data)
   };
 }
 
@@ -240,8 +241,9 @@ describe("layoutGraph with titles (#90)", () => {
       nodes.A.position.y - nodes.B.position.y
     );
 
+    // a card with a title also has its arrow row
     expect(gap).toBeCloseTo(
-      estimateHeight("Short title") + NODE_GAP
+      estimateHeight("Short title") + TOGGLE_HEIGHT + NODE_GAP
     );
   });
 
@@ -468,5 +470,34 @@ describe("roundedPath", () => {
         { x: 30, y: 5 }
       ])
     ).toBe("M 0 5 L 30 5");
+  });
+});
+
+// an open card shows its description under the title, so the
+// layout reserves room for both
+describe("nodeHeight", () => {
+  const titled = { title: "Short title", content: long };
+
+  test("is the label and the arrow row for a closed card", () => {
+    expect(nodeHeight(titled)).toBe(
+      estimateHeight("Short title") + TOGGLE_HEIGHT
+    );
+  });
+
+  test("adds the description for an open card", () => {
+    expect(
+      nodeHeight({ ...titled, expanded: true })
+    ).toBeGreaterThan(
+      estimateHeight("Short title") + estimateHeight(long) / 2
+    );
+  });
+
+  test("adds nothing for a card without a title", () => {
+    const plain = {
+      title: null,
+      content: long,
+      expanded: true
+    };
+    expect(nodeHeight(plain)).toBe(estimateHeight(long));
   });
 });
