@@ -17,14 +17,51 @@ export function nodeLabel(data) {
   return data?.title ?? data?.content ?? "";
 }
 
+function lineCount(text) {
+  return Math.max(
+    1,
+    Math.ceil((text ?? "").length / CHARS_PER_LINE)
+  );
+}
+
 // The browser measures a node only after it renders, so the
 // layout estimates the height from the length of the text.
 export function estimateHeight(content) {
-  const lines = Math.max(
-    1,
-    Math.ceil((content ?? "").length / CHARS_PER_LINE)
+  return Math.ceil(
+    PADDING_AND_BORDER + lineCount(content) * LINE_HEIGHT
   );
-  return Math.ceil(PADDING_AND_BORDER + lines * LINE_HEIGHT);
+}
+
+// A card with a title can open to show its description under
+// the title. Matches .session-node__description: the same text
+// size and line height, 8px below the title.
+const DESCRIPTION_GAP = 8;
+// Matches .session-node__toggle: the arrow's own row at the
+// bottom of a card with a title, 4px margin and 16px tall, so it
+// never covers the text.
+export const TOGGLE_HEIGHT = 20;
+
+export function hasDescription(data) {
+  return (
+    Boolean(data?.title) &&
+    Boolean(data?.content) &&
+    data.content !== data.title
+  );
+}
+
+// The height the layout reserves for a card: its label, plus the
+// arrow row when it has a description, plus the description when
+// the card is open (data.expanded).
+export function nodeHeight(data) {
+  const height = estimateHeight(nodeLabel(data));
+  if (!hasDescription(data)) return height;
+  if (!data.expanded) return height + TOGGLE_HEIGHT;
+  return Math.ceil(
+    height +
+      TOGGLE_HEIGHT +
+      DESCRIPTION_GAP +
+      lineCount(data.content) * LINE_HEIGHT
+  );
 }
 
 // Space between cards in one column, and between columns. Tight
@@ -49,7 +86,7 @@ export function layoutGraph({ nodes, edges }) {
   for (const node of nodes) {
     graph.setNode(node.id, {
       width: NODE_WIDTH,
-      height: estimateHeight(nodeLabel(node.data))
+      height: nodeHeight(node.data)
     });
   }
   for (const edge of edges) {

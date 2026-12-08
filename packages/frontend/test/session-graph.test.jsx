@@ -4,7 +4,8 @@ import {
   fireEvent,
   render,
   screen,
-  waitFor
+  waitFor,
+  within
 } from "@testing-library/react";
 import {
   afterEach,
@@ -286,6 +287,19 @@ describe("SessionGraph selection", () => {
       "Selected idea:",
       "Dinner"
     ]);
+  });
+
+  // the markers are coloured dots, not flag symbols
+  test("the markers show dots", () => {
+    renderGraph();
+
+    for (const name of ["Flag as liked", "Flag as disliked"]) {
+      const button = screen.getByRole("button", { name });
+      expect(
+        button.querySelector(".flag-toggle__dot")
+      ).toBeTruthy();
+      expect(button.textContent).toBe("");
+    }
   });
 
   test("a liked idea keeps its place on the canvas", async () => {
@@ -595,6 +609,140 @@ describe("SessionGraph selection", () => {
 // graph after ideas are added, and only then (#124)
 // a session with only its starting idea says how to grow it
 // (#110)
+// A card shows its title. Its arrow opens the full description
+// under the title without changing the selection.
+describe("SessionGraph card description", () => {
+  const description = (text) =>
+    `${text}, with a longer description that does not fit on the card`;
+
+  function titled(id, title) {
+    return {
+      ...node(id, description(title)),
+      data: {
+        title,
+        content: description(title),
+        status: "pending"
+      }
+    };
+  }
+
+  function renderTitledGraph() {
+    render(
+      <SessionGraph
+        graph={{
+          nodes: [
+            node("root", "Dinner"),
+            titled("left", "Taco night"),
+            titled("right", "Sushi bar"),
+            titled("other", "Pizza party")
+          ],
+          edges: [
+            edge("root", "left"),
+            edge("root", "right"),
+            edge("root", "other")
+          ]
+        }}
+        sessionId="session-1"
+      />
+    );
+  }
+
+  // jsdom has no layout, so React Flow keeps the cards hidden,
+  // and a hidden element has no accessible name. The arrow is
+  // found by its class, and its label is checked.
+  function arrow(title, name = "Show description") {
+    const button = canvasNode(title).querySelector(
+      ".session-node__toggle"
+    );
+    expect(button?.getAttribute("aria-label")).toBe(name);
+    return button;
+  }
+
+  test("a titled card opens and closes its description", () => {
+    renderTitledGraph();
+
+    expect(
+      canvasNode("Dinner").querySelector(
+        ".session-node__toggle"
+      )
+    ).toBeNull();
+    expect(
+      arrow("Sushi bar").getAttribute("aria-expanded")
+    ).toBe("false");
+
+    fireEvent.click(arrow("Sushi bar"));
+
+    expect(
+      within(canvasNode("Sushi bar")).getByText(
+        description("Sushi bar")
+      )
+    ).toBeTruthy();
+    expect(
+      arrow("Sushi bar", "Hide description").getAttribute(
+        "aria-expanded"
+      )
+    ).toBe("true");
+    // the arrow does not select the idea
+    expect(selectionLines()).toHaveLength(1);
+    expect(selectionLines()[0]).toMatch(/^Select an idea/);
+
+    fireEvent.click(arrow("Sushi bar", "Hide description"));
+
+    expect(
+      within(canvasNode("Sushi bar")).queryByText(
+        description("Sushi bar")
+      )
+    ).toBeNull();
+  });
+
+  test("an open card moves the other cards instead of covering them", () => {
+    renderTitledGraph();
+    const before = ["Taco night", "Pizza party"].map(
+      (title) => canvasNode(title).style.transform
+    );
+
+    fireEvent.click(arrow("Sushi bar"));
+
+    expect(
+      ["Taco night", "Pizza party"].map(
+        (title) => canvasNode(title).style.transform
+      )
+    ).not.toEqual(before);
+  });
+
+  test("a card stays open after a like", async () => {
+    setNodeStatusAction.mockResolvedValueOnce({
+      id: "right",
+      position: { x: 0, y: 0 },
+      data: {
+        title: "Sushi bar",
+        content: description("Sushi bar"),
+        status: "accepted"
+      }
+    });
+    renderTitledGraph();
+    fireEvent.click(arrow("Sushi bar"));
+    clickIdea("Sushi bar");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Flag as liked" })
+    );
+
+    await waitFor(() =>
+      expect(
+        canvasNode("Sushi bar").querySelector(
+          ".session-node--accepted"
+        )
+      ).toBeTruthy()
+    );
+    expect(
+      within(canvasNode("Sushi bar")).getByText(
+        description("Sushi bar")
+      )
+    ).toBeTruthy();
+  });
+});
+
 // the canvas and the side panel sit side by side, and the page's
 // own panels go at the bottom of the side panel (#110)
 describe("SessionGraph layout", () => {
