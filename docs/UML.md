@@ -1,5 +1,7 @@
 # Data model
 
+Diagram last updated: 2026-12-01 (#112)
+
 This file holds the class diagram for Pathfinders along with the
 reasoning behind it. The migrations in `supabase/migrations`
 implement it, starting with #29. If the schema and this file
@@ -8,7 +10,8 @@ disagree, correct this file.
 [images/uml-data-model.png](images/uml-data-model.png) is a
 picture of the first version of the model. It does not show
 `nodes.title` (#90) or the `chat_turns` table (#71). The Mermaid
-diagram below is current.
+diagram below is current, and the Mermaid block is its source
+file: GitHub draws the diagram from it.
 
 ```mermaid
 classDiagram

@@ -51,11 +51,10 @@ Notion to someone choosing a birthday gift.
 - Chat with the AI about the selected nodes without changing the
   graph
 - Save, reopen, rename and delete sessions
-- Export a session as a JSON file
+- Export a session as a JSON file, and import that file as a new
+  session
 - Use the app as a guest, or sign in with email or Google. Your
   guest sessions move into your account when you sign in.
-
-Importing a session from a file is not built yet (#106).
 
 ## Example
 
@@ -214,8 +213,35 @@ used.
 ```
 
 There is no separate backend service. Server code runs inside
-the Next.js app. See
-[docs/backend-architecture.md](docs/backend-architecture.md).
+the Next.js app. [docs/architecture.md](docs/architecture.md)
+describes the monorepo and which folder holds each module.
+[docs/backend-architecture.md](docs/backend-architecture.md)
+describes the server code in more detail.
+
+## Documentation
+
+The [docs](docs) folder holds the design documents.
+
+| Document                                                    | Contents                                                          |
+| ----------------------------------------------------------- | ----------------------------------------------------------------- |
+| [SRD.md](docs/SRD.md)                                       | Requirements: user stories, functional requirements, traceability |
+| [architecture.md](docs/architecture.md)                     | Monorepo structure and where each module is implemented           |
+| [backend-architecture.md](docs/backend-architecture.md)     | Server code, the data access layer, and the API status codes      |
+| [UML.md](docs/UML.md)                                       | Class diagram of the data model, with the design decisions        |
+| [auth.md](docs/auth.md)                                     | Guest, email and Google sign-in, and the guest merge              |
+| [expansion-instruction.md](docs/expansion-instruction.md)   | The instruction sent to the model for a brainstorm                |
+| [chat-instruction.md](docs/chat-instruction.md)             | The instruction sent to the model for chat                        |
+| [context-assembly-cases.md](docs/context-assembly-cases.md) | Test cases for the context sent to the model                      |
+| [session-export-format.md](docs/session-export-format.md)   | The export and import file format                                 |
+| [qa-pass.md](docs/qa-pass.md)                               | Check of each functional requirement against the hosted app       |
+
+**UI prototype (TE3):**
+[Pathfinders UI Storyboard](https://www.figma.com/design/zgO8ysGMhs7Lumws6jWTlF/Pathfinders-UI-Storyboard)
+on Figma, last updated 2026-10-07.
+
+**Sprint board:**
+[CSC-3100-Project-Board](https://github.com/users/ino464/projects/1)
+holds every issue with its estimate and actual hours.
 
 ## Getting Started
 
