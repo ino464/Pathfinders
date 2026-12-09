@@ -15,14 +15,17 @@
 
 ### Project Assets
 
-- **GitHub:**
-  https://github.com/ino464/CSC-3100-Software-Engineering-Project
-- **Deployment:** WIP
+- **GitHub:** https://github.com/ino464/Pathfinders
+- **Deployment:** https://pathfinders-six.vercel.app
+- **Sprint board:** https://github.com/users/ino464/projects/1
+- **UI prototype (Figma), last updated 2026-10-07:**
+  https://www.figma.com/design/zgO8ysGMhs7Lumws6jWTlF/Pathfinders-UI-Storyboard
 
 ### Document History
 
 | Last Date Changed | Who           | What Was Changed                                                                                                                                                                                                                                                               |
 | ----------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-09        | Tyler Kim     | Updated the project assets (repo link, deployed app, sprint board, UI prototype with its date) and added `title` to the `nodes` columns in 5.2.                                                                                                                                |
 | 2026-12-06        | Ethan Ikenaga | Added chat as US-13 and FR-13 with its endpoint and table, filled in US-06, marked US-12 implemented, listed import as implemented, and replaced the line-number links in the section 8 matrix with function names (#107).                                                     |
 | 2026-11-12        | Ethan Ikenaga | Amended the SRD to match the implementation (#76): fixed the section 3 table, updated requirements for like/dislike flags, soft delete, and session rename, wrote sections 4.2, 5, and 7, listed export as implemented, and filled in the traceability matrix with real files. |
 | 2026-10-13        | Ethan Ikenaga | Replaced template workout requirements in section 3 with functional requirements traced to US-01 to US-12; rebuilt the section 8 traceability matrix; changed MySQL to Postgres in 5.2.                                                                                        |
@@ -249,8 +252,9 @@ Supabase's `auth.users`. We define five tables:
   `title`, `root_node_id`, `created_at`, `updated_at`,
   `deleted_at`.
 - **nodes**: one idea. Columns: `id`, `session_id`, `content`,
-  `status`, `position_x`, `position_y`, `created_at`,
-  `deleted_at`.
+  `title`, `status`, `position_x`, `position_y`, `created_at`,
+  `deleted_at`. `title` is a short label for the canvas, and it
+  is `null` for nodes without one (#90).
 - **edges**: a link from a parent node to a child node. Columns:
   `id`, `session_id`, `parent_node_id`, `child_node_id`,
   `created_at`. Edges are their own table so a merged node can
@@ -273,7 +277,7 @@ nodes and their edges in one transaction. Design reasoning is in
 
 ### 6.1 Wireframes / Mockups
 
-See UI Storyboard here:
+See UI Storyboard here (last updated 2026-10-07):
 https://www.figma.com/design/zgO8ysGMhs7Lumws6jWTlF/Pathfinders-UI-Storyboard?node-id=0-1&t=EF9jjRfFyvBGnYQE-1
 
 ---
