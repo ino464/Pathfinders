@@ -18,6 +18,15 @@ follow, merge, and prune, so nothing gets lost in a chat log.
 
 ---
 
+## Quick Links
+
+| Link                    | URL                                                                           |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| Live app                | https://pathfinders-six.vercel.app                                            |
+| Final presentation | https://canva.link/vhejs5upxj2ol6j                                            |
+| Figma UI   | https://www.figma.com/design/zgO8ysGMhs7Lumws6jWTlF/Pathfinders-UI-Storyboard |
+| Sprint board            | https://github.com/users/ino464/projects/1                                    |
+
 ## About Pathfinders
 
 Traditional AI chats organize ideas in one long, linear
@@ -235,13 +244,8 @@ The [docs](docs) folder holds the design documents.
 | [session-export-format.md](docs/session-export-format.md)   | The export and import file format                                 |
 | [qa-pass.md](docs/qa-pass.md)                               | Check of each functional requirement against the hosted app       |
 
-**UI prototype (TE3):**
-[Pathfinders UI Storyboard](https://www.figma.com/design/zgO8ysGMhs7Lumws6jWTlF/Pathfinders-UI-Storyboard)
-on Figma, last updated 2026-10-07.
-
-**Sprint board:**
-[CSC-3100-Project-Board](https://github.com/users/ino464/projects/1)
-holds every issue with its estimate and actual hours.
+The UI prototype and the sprint board are linked in
+[Quick Links](#quick-links).
 
 ## Getting Started
 
