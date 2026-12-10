@@ -20,12 +20,12 @@ follow, merge, and prune, so nothing gets lost in a chat log.
 
 ## Quick Links
 
-| Link                    | URL                                                                           |
-| ----------------------- | ----------------------------------------------------------------------------- |
-| Live app                | https://pathfinders-six.vercel.app                                            |
+| Link               | URL                                                                           |
+| ------------------ | ----------------------------------------------------------------------------- |
+| Live app           | https://pathfinders-six.vercel.app                                            |
 | Final presentation | https://canva.link/vhejs5upxj2ol6j                                            |
-| Figma UI   | https://www.figma.com/design/zgO8ysGMhs7Lumws6jWTlF/Pathfinders-UI-Storyboard |
-| Sprint board            | https://github.com/users/ino464/projects/1                                    |
+| Figma UI           | https://www.figma.com/design/zgO8ysGMhs7Lumws6jWTlF/Pathfinders-UI-Storyboard |
+| Sprint board       | https://github.com/users/ino464/projects/1                                    |
 
 ## About Pathfinders
 
